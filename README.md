@@ -1,5 +1,7 @@
 # DEATHBOUND
 
+[Open the live dashboard](https://deathbound-ggs.vercel.app) · [Match history](https://deathbound-ggs.vercel.app/matches) · [Rankings](https://deathbound-ggs.vercel.app/rankings)
+
 DEATHBOUND is a premium 3v3 competitive analytics client. Phase 3B adds authenticated, allowlisted, atomic PostgreSQL match submission to the VANTA ROSE client while preserving public Supabase reads and independent Phase 2 local demo functionality.
 
 ## Data modes
@@ -57,3 +59,9 @@ tests/             Local repository, remote mapping, transaction, and SQL securi
 ```
 
 Press `Ctrl+K` or `Cmd+K` for the command palette. Scoreboard competitors open the global dossier, and directory/ranking entries open full player profiles.
+
+## Vercel deployment
+
+Use the project root with Node 24, pnpm 11, the Vite preset and output directory `dist`. The rewrite in vercel.json serves the client router on direct visits to player profiles and match details.
+
+For a standalone portfolio demo leave both Supabase variables unset. Changes stay in the visitor's browser. For live mode configure both variables from .env.example in Vercel, redeploy and verify the Live indicator and completed matches. Follow docs/SUPABASE_INTEGRATION.md for operator access. Never commit .env.local or run the full initialization against an existing database.
