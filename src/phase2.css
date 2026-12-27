@@ -358,3 +358,126 @@
   .map-performance > div { grid-template-columns: 20px 1fr 55px 55px; }
   .map-performance > div > small { display: none; }
 }
+
+/* PHASE 3 // DATABASE LAB */
+.database-boundary { min-height: 100vh; padding: 8vw; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; color: var(--db-text); background: radial-gradient(circle at 75% 35%, color-mix(in srgb, var(--db-accent-primary) 12%, transparent), transparent 32%), var(--db-bg); }
+.database-boundary > span { color: var(--db-accent-positive); font: 600 9px 'IBM Plex Mono'; letter-spacing: .14em; }
+.database-boundary h1 { max-width: 700px; margin: 12px 0; font: 800 clamp(52px, 8vw, 104px)/.85 'Saira Condensed'; text-transform: uppercase; }
+.database-boundary p { max-width: 620px; color: var(--db-text-secondary); line-height: 1.7; }
+.database-boundary small { margin-top: 18px; color: var(--db-text-muted); }
+.database-boundary button { margin-top: 14px; }
+.demo-stamp.is-live { color: var(--db-accent-positive); border-color: color-mix(in srgb, var(--db-accent-positive) 45%, var(--db-border)); }
+.local-data-badge.is-live { color: var(--db-accent-positive); }
+.database-lab { --db-lab-rule: color-mix(in srgb, var(--db-accent-positive) 34%, var(--db-border)); }
+.database-error { margin-top: 14px; padding: 12px 14px; display: flex; align-items: center; gap: 9px; color: var(--db-accent-primary-soft); background: color-mix(in srgb, var(--db-accent-primary-deep) 12%, var(--db-bg-secondary)); border: 1px solid var(--db-accent-primary-deep); font-size: 10px; }
+.database-error span { flex: 1; }
+.database-error button { color: inherit; background: transparent; border: 0; cursor: pointer; font: 600 8px 'IBM Plex Mono'; text-transform: uppercase; }
+.database-status { margin-top: 14px; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--db-bg-secondary); border: 1px solid var(--db-border); }
+.database-status > div { min-height: 108px; padding: 15px 18px; display: grid; grid-template-columns: 18px 1fr; align-content: center; gap: 4px 8px; border-right: 1px solid var(--db-border); }
+.database-status > div:last-child { border-right: 0; }
+.database-status svg { grid-row: 1 / 4; color: var(--db-accent-positive); }
+.database-status span { color: var(--db-text-muted); font: 600 7px 'IBM Plex Mono'; letter-spacing: .08em; text-transform: uppercase; }
+.database-status strong { font: 700 17px 'Saira Condensed'; text-transform: uppercase; }
+.database-status strong.is-positive { color: var(--db-accent-positive); }
+.database-status small { color: var(--db-text-muted); font-size: 8px; }
+.database-mode-panel { margin-top: 14px; padding: 16px 18px; display: grid; grid-template-columns: minmax(240px, .8fr) 1.4fr minmax(260px, .8fr); align-items: center; gap: 22px; background: linear-gradient(110deg, color-mix(in srgb, var(--db-accent-positive) 7%, var(--db-surface)), var(--db-bg-secondary)); border: 1px solid var(--db-lab-rule); clip-path: var(--cut); }
+.database-mode-panel > div:first-child > span, .database-module > header span, .evidence-controls label > span { color: var(--db-accent-positive); font: 600 7px 'IBM Plex Mono'; letter-spacing: .1em; text-transform: uppercase; }
+.database-mode-panel h2 { margin: 5px 0 0; font: 700 21px 'Saira Condensed'; text-transform: uppercase; }
+.database-mode-panel p { margin: 4px 0; color: var(--db-text-secondary); font-size: 9px; line-height: 1.5; }
+.database-mode-panel code { color: var(--db-accent-prestige); font: 600 8px 'IBM Plex Mono'; }
+.database-counts { display: grid; grid-template-columns: repeat(5, 1fr); border: 1px solid var(--db-border); }
+.database-counts span { min-height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-right: 1px solid var(--db-border); }
+.database-counts span:last-child { border: 0; }
+.database-counts small { color: var(--db-text-muted); font: 500 6px 'IBM Plex Mono'; text-transform: uppercase; }
+.database-counts strong { margin-top: 5px; color: var(--db-text); font: 700 16px 'Saira Condensed'; }
+.operator-auth form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; }
+.operator-auth label { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.operator-auth label span { color: var(--db-text-muted); font: 600 6px 'IBM Plex Mono'; text-transform: uppercase; }
+.operator-auth input { width: 100%; height: 34px; padding: 0 8px; }
+.operator-auth > span { display: flex; align-items: center; gap: 6px; color: var(--db-accent-positive); font: 600 8px 'IBM Plex Mono'; }
+.operator-auth > button { margin-top: 8px; }
+.database-module { margin-top: 14px; overflow: hidden; background: var(--db-bg-secondary); border: 1px solid var(--db-border); clip-path: var(--cut); }
+.database-module > header { min-height: 60px; padding: 0 17px; display: flex; align-items: center; justify-content: space-between; background: linear-gradient(110deg, var(--db-surface), transparent); border-bottom: 1px solid var(--db-border); }
+.database-module > header h2 { margin: 4px 0 0; font: 700 19px 'Saira Condensed'; letter-spacing: .05em; text-transform: uppercase; }
+.database-module > header svg { color: var(--db-accent-positive); }
+.database-tabs { display: flex; min-height: 42px; overflow-x: auto; background: var(--db-bg); border-bottom: 1px solid var(--db-border); }
+.database-tabs button { min-width: 150px; padding: 0 14px; color: var(--db-text-muted); background: transparent; border: 0; border-right: 1px solid var(--db-border); cursor: pointer; font: 600 8px 'IBM Plex Mono'; text-transform: uppercase; }
+.database-tabs button.is-selected { color: var(--db-text); background: color-mix(in srgb, var(--db-accent-positive) 10%, var(--db-surface)); box-shadow: inset 0 -2px var(--db-accent-positive); }
+.database-grid-wrap { width: 100%; overflow: auto; }
+.database-grid-wrap table { width: 100%; min-width: 760px; border-collapse: collapse; font: 500 8px 'IBM Plex Mono'; }
+.database-grid-wrap th { height: 32px; padding: 0 12px; color: var(--db-text-muted); background: var(--db-bg); text-align: left; text-transform: uppercase; white-space: nowrap; }
+.database-grid-wrap td { max-width: 260px; height: 39px; padding: 6px 12px; overflow: hidden; color: var(--db-text-secondary); border-top: 1px solid var(--db-border); text-overflow: ellipsis; white-space: nowrap; }
+.database-grid-wrap tr:hover td { color: var(--db-text); background: var(--db-surface); }
+.record-grid-empty { min-height: 130px; display: grid; place-items: center; padding: 20px; color: var(--db-text-muted); font-size: 9px; text-align: center; }
+.table-explorer > footer { min-height: 46px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; color: var(--db-text-muted); border-top: 1px solid var(--db-border); font: 600 7px 'IBM Plex Mono'; text-transform: uppercase; }
+.table-explorer > footer div { display: flex; gap: 5px; }
+.table-explorer > footer button { width: 32px; height: 29px; display: grid; place-items: center; color: var(--db-text); background: var(--db-surface); border: 1px solid var(--db-border); cursor: pointer; }
+.table-explorer > footer button:disabled { opacity: .35; cursor: default; }
+.relationship-layout { padding: 16px; display: grid; grid-template-columns: 1.1fr .55fr 1.35fr; gap: 14px; }
+.entity-map { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.entity-map button { min-height: 86px; padding: 11px; display: flex; flex-direction: column; align-items: flex-start; color: var(--db-text-secondary); background: var(--db-bg); border: 1px solid var(--db-border); cursor: pointer; text-align: left; }
+.entity-map button.is-selected { background: color-mix(in srgb, var(--db-accent-primary) 9%, var(--db-surface)); border-color: var(--db-accent-primary); box-shadow: inset 3px 0 var(--db-accent-primary); }
+.entity-map span { color: var(--db-text); font: 700 13px 'Saira Condensed'; text-transform: uppercase; }
+.entity-map strong { margin-top: 8px; color: var(--db-accent-prestige); font: 600 7px 'IBM Plex Mono'; }
+.entity-map small { margin-top: auto; color: var(--db-text-muted); font-size: 8px; }
+.entity-inspector { padding: 14px; display: flex; flex-direction: column; background: var(--db-surface); border: 1px solid var(--db-border); }
+.entity-inspector > span { color: var(--db-text-muted); font: 600 7px 'IBM Plex Mono'; text-transform: uppercase; }
+.entity-inspector h3 { margin: 6px 0 12px; color: var(--db-accent-primary-soft); font: 800 24px 'Saira Condensed'; text-transform: uppercase; }
+.entity-inspector code { padding: 5px 0; color: var(--db-text-secondary); border-bottom: 1px solid var(--db-border); font: 500 8px 'IBM Plex Mono'; }
+.entity-inspector p { margin-top: auto; color: var(--db-text-muted); font-size: 8px; line-height: 1.5; }
+.relationship-list { display: flex; flex-direction: column; gap: 6px; }
+.relationship-list > div { min-height: 48px; padding: 8px 10px; display: grid; grid-template-columns: 1fr 90px 1fr; align-items: center; gap: 8px; background: var(--db-bg); border: 1px solid var(--db-border); }
+.relationship-list code { color: var(--db-text-secondary); font: 600 7px 'IBM Plex Mono'; text-align: center; }
+.relationship-list i { height: 1px; position: relative; background: var(--db-accent-positive-deep); }
+.relationship-list i::before, .relationship-list i::after { content: ''; width: 5px; height: 5px; position: absolute; top: -2px; background: var(--db-accent-positive); transform: rotate(45deg); }
+.relationship-list i::after { right: 0; }
+.relationship-list i span { padding: 0 5px; position: absolute; left: 50%; top: -7px; color: var(--db-text-muted); background: var(--db-bg); font: 500 6px 'IBM Plex Mono'; white-space: nowrap; transform: translateX(-50%); }
+.showcase-layout { display: grid; grid-template-columns: 285px 1fr; }
+.showcase-layout > nav { border-right: 1px solid var(--db-border); }
+.showcase-layout > nav button { width: 100%; min-height: 66px; padding: 9px 12px; display: grid; grid-template-columns: 25px 1fr; align-items: center; gap: 8px; color: var(--db-text-muted); background: var(--db-bg); border: 0; border-bottom: 1px solid var(--db-border); cursor: pointer; text-align: left; }
+.showcase-layout > nav button.is-selected { color: var(--db-text); background: color-mix(in srgb, var(--db-accent-primary) 9%, var(--db-surface)); box-shadow: inset 3px 0 var(--db-accent-primary); }
+.showcase-layout > nav small { color: var(--db-accent-primary); font: 700 9px 'IBM Plex Mono'; }
+.showcase-layout > nav span { display: flex; flex-direction: column; }
+.showcase-layout > nav strong { font: 700 11px 'Saira Condensed'; text-transform: uppercase; }
+.showcase-layout > nav em { margin-top: 3px; font-size: 7px; font-style: normal; line-height: 1.4; }
+.sql-stage { min-width: 0; }
+.sql-code-head { min-height: 46px; padding: 6px 12px; display: flex; align-items: center; justify-content: space-between; }
+.sql-code-head > span { color: var(--db-accent-positive); font: 600 7px 'IBM Plex Mono'; }
+.sql-stage pre { min-height: 210px; margin: 0; padding: 16px; overflow: auto; color: var(--db-accent-positive); background: #0c0d0e; border-block: 1px solid var(--db-border); font: 500 9px/1.7 'IBM Plex Mono'; }
+.sql-stage .record-grid-empty { min-height: 160px; }
+.evidence-controls { min-height: 72px; padding: 11px 16px; display: flex; align-items: flex-end; gap: 9px; border-bottom: 1px solid var(--db-border); }
+.evidence-controls label { display: flex; flex-direction: column; gap: 5px; }
+.evidence-controls select { min-width: 220px; height: 36px; padding: 0 30px 0 10px; }
+.evidence-controls p { margin: 0 0 8px auto; color: var(--db-text-muted); font-size: 8px; }
+.evidence-controls p strong { color: var(--db-text); }
+.evidence-grid { padding: 12px; display: grid; grid-template-columns: .65fr .85fr 1.5fr; gap: 10px; }
+.evidence-grid article { min-width: 0; border: 1px solid var(--db-border); }
+.evidence-grid article > header { min-height: 38px; padding: 0 10px; display: flex; align-items: center; justify-content: space-between; background: var(--db-surface); }
+.evidence-grid article > header span { color: var(--db-text); font: 700 10px 'Saira Condensed'; text-transform: uppercase; }
+.evidence-grid article > header strong { color: var(--db-accent-prestige); font: 700 15px 'Saira Condensed'; }
+.evidence-grid .record-grid-empty { min-height: 150px; font-size: 8px; }
+.evidence-grid .database-grid-wrap { max-height: 285px; }
+.evidence-grid .database-grid-wrap table { min-width: 620px; }
+
+@media (max-width: 1180px) {
+  .database-mode-panel { grid-template-columns: 1fr 1.3fr; }
+  .operator-auth { grid-column: 1 / -1; }
+  .relationship-layout { grid-template-columns: 1fr .7fr; }
+  .relationship-list { grid-column: 1 / -1; }
+  .evidence-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 760px) {
+  .database-status { grid-template-columns: 1fr 1fr; }
+  .database-status > div:nth-child(2) { border-right: 0; }
+  .database-status > div:nth-child(-n+2) { border-bottom: 1px solid var(--db-border); }
+  .database-mode-panel, .relationship-layout, .showcase-layout { grid-template-columns: 1fr; }
+  .database-counts { grid-template-columns: repeat(2, 1fr); }
+  .database-counts span { border-bottom: 1px solid var(--db-border); }
+  .operator-auth form { grid-template-columns: 1fr; }
+  .entity-map { grid-template-columns: 1fr; }
+  .showcase-layout > nav { border-right: 0; border-bottom: 1px solid var(--db-border); }
+  .evidence-controls { align-items: stretch; flex-direction: column; }
+  .evidence-controls select { width: 100%; }
+  .evidence-controls p { margin: 3px 0 0; }
+}

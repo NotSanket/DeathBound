@@ -38,5 +38,7 @@ export function EmptyState({ title, copy }: { title: string; copy: string }) {
 }
 
 export function LocalDataBadge({ count }: { count: number }) {
+  const { source } = useArenaData()
+  if (source.mode === 'live') return <span className="local-data-badge is-live"><i /> Live PostgreSQL // {source.counts.matches ?? 0} completed matches</span>
   return <span className="local-data-badge"><i /> Local repository // {count} submitted match{count === 1 ? '' : 'es'}</span>
 }

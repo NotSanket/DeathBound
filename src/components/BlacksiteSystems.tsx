@@ -1,4 +1,4 @@
-import { ArrowRight, BarChart3, Focus, Gauge, LayoutDashboard, Map, Search, Shield, Swords, Trophy, User, Users, X } from 'lucide-react'
+import { ArrowRight, BarChart3, Database, Focus, Gauge, LayoutDashboard, Map, Search, Shield, Swords, Trophy, User, Users, X } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -13,11 +13,12 @@ const navActions = [
   { id: 'nav-players', label: 'Player registry', meta: 'Navigate', path: '/players', icon: Users },
   { id: 'nav-rankings', label: 'Rank operations', meta: 'Navigate', path: '/rankings', icon: Trophy },
   { id: 'nav-analytics', label: 'Combat analytics', meta: 'Navigate', path: '/analytics', icon: BarChart3 },
+  { id: 'nav-database', label: 'Database Lab', meta: 'Navigate', path: '/database', icon: Database },
 ]
 
 export function CommandPalette() {
   const navigate = useNavigate()
-  const { players, matches } = useArenaData()
+  const { players, matches, source } = useArenaData()
   const { commandOpen, closeCommand, selectMatch, toggleFocusMode, focusMode } = useBlacksite()
   const [query, setQuery] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
@@ -74,7 +75,7 @@ export function CommandPalette() {
               })}
               {!filtered.length && <div className="command-empty">No Blacksite record matches that query.</div>}
             </div>
-            <div className="command-palette__foot"><span><kbd>↑↓</kbd> Select</span><span><kbd>↵</kbd> Execute</span><span>Demo database // {players.length} players // {matches.length} matches</span></div>
+            <div className="command-palette__foot"><span><kbd>↑↓</kbd> Select</span><span><kbd>↵</kbd> Execute</span><span>{source.mode === 'live' ? 'PostgreSQL live' : 'Local demo'} // {players.length} players // {matches.length} matches</span></div>
           </motion.div>
         </motion.div>
       )}
@@ -84,7 +85,7 @@ export function CommandPalette() {
 
 export function PlayerDrawer() {
   const { selectedPlayerId, closePlayer } = useBlacksite()
-  const { participants, getLeaderboardPlayer, getPlayerMatches, getPlayerTrend, getTeamsForMatch } = useArenaData()
+  const { participants, source, getLeaderboardPlayer, getPlayerMatches, getPlayerTrend, getTeamsForMatch } = useArenaData()
   const closeRef = useRef<HTMLButtonElement>(null)
   const player = selectedPlayerId ? getLeaderboardPlayer(selectedPlayerId) : null
   const history = player ? getPlayerMatches(player.id).slice(0, 4) : []
@@ -112,9 +113,9 @@ export function PlayerDrawer() {
             </div>
             <div className="dossier-rankline"><div><span>Global seed</span><strong>#{String(player.rank).padStart(2, '0')}</strong></div><div><span>Skill rating</span><strong>{player.rating}</strong></div><div><span>Clearance</span><strong className="tier-text">{player.tier}</strong></div></div>
             <section className="dossier-section"><div className="dossier-section__title"><span>01</span><h3>Lifetime telemetry</h3></div><div className="dossier-stats"><div><span>Matches</span><strong>{player.matches}</strong></div><div><span>Wins</span><strong>{player.wins}</strong></div><div><span>Kills</span><strong>{player.kills}</strong></div><div><span>Deaths</span><strong>{player.deaths}</strong></div><div><span>Assists</span><strong>{player.assists}</strong></div><div><span>K / D</span><strong>{player.kd.toFixed(2)}</strong></div><div className="dossier-stat--wide"><span>Win conversion</span><strong>{player.winRate}%</strong><i><b style={{ width: `${player.winRate}%` }} /></i></div></div></section>
-            <section className="dossier-section"><div className="dossier-section__title"><span>02</span><h3>Performance vector</h3></div><div className="dossier-vector" aria-label="Player rating progression">{trend.map((point) => <i key={point.matchId} style={{ height: `${28 + ((point.rating - 1200) / 450) * 72}%` }}><span>{point.rating}</span></i>)}</div></section>
+            <section className="dossier-section"><div className="dossier-section__title"><span>02</span><h3>Performance vector</h3></div><div className="dossier-vector" aria-label="Player rating progression">{trend.map((point) => <i key={point.matchId} style={{ height: source.mode === 'live' ? `${Math.max(12, point.rating)}%` : `${Math.max(12, Math.min(100, 28 + ((point.rating - 1200) / 450) * 72))}%` }}><span>{point.rating}</span></i>)}</div></section>
             <section className="dossier-section"><div className="dossier-section__title"><span>03</span><h3>Recent records</h3></div><div className="dossier-history">{history.map((match) => { const record = participants.find((entry) => entry.matchId === match.id && entry.playerId === player.id)!; const team = getTeamsForMatch(match.id).find((entry) => entry.id === record.teamId)!; return <div key={match.id}><span className={`history-result history-result--${team.result}`}>{team.result === 'victory' ? 'W' : 'L'}</span><span><strong>{match.id}</strong><small>{match.map}</small></span><span>{record.kills}/{record.deaths}/{record.assists}</span></div> })}</div></section>
-            <footer>Simulated competitor intelligence // Local demo records</footer>
+            <footer>{source.mode === 'live' ? 'Supabase PostgreSQL competitor intelligence // Live records' : 'Simulated competitor intelligence // Local demo records'}</footer>
           </motion.aside>
         </motion.div>
       )}

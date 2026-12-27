@@ -3,6 +3,7 @@ import { useId } from 'react'
 import type { SkillTier } from '../data/models'
 
 const tierColor: Record<SkillTier, string> = {
+  Unranked: 'var(--db-text-muted, #8E838D)',
   Bronze: 'var(--db-tier-bronze, #A66F55)',
   Silver: 'var(--db-tier-silver, #C3BEC7)',
   Gold: 'var(--db-accent-prestige, #D5B68A)',
@@ -27,7 +28,7 @@ export function BrandMark({ compact = false }: { compact?: boolean }) {
 export function RankEmblem({ tier, size = 'medium', label = true }: { tier: SkillTier; size?: 'small' | 'medium' | 'large'; label?: boolean }) {
   const gradientId = `rank-${useId().replace(/:/g, '')}`
   const color = tierColor[tier]
-  const complexity = ['Bronze', 'Silver', 'Gold', 'Diamond', 'Elite'].indexOf(tier) + 1
+  const complexity = ['Unranked', 'Bronze', 'Silver', 'Gold', 'Diamond', 'Elite'].indexOf(tier) + 1
   return (
     <motion.div className={`rank-insignia rank-insignia--${size}`} initial={{ opacity: 0, scale: .88, rotate: -3 }} animate={{ opacity: 1, scale: 1, rotate: 0 }} transition={{ duration: .38 }}>
       <svg viewBox="0 0 140 160" role="img" aria-label={`${tier} competitive rank insignia`}>

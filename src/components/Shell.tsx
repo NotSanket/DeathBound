@@ -1,4 +1,4 @@
-import { BarChart3, Crosshair, Focus, FocusIcon, Gauge, LayoutDashboard, Search, Swords, Trophy, Users } from 'lucide-react'
+import { BarChart3, Crosshair, Database, Focus, FocusIcon, Gauge, LayoutDashboard, Search, Swords, Trophy, Users } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import type { ReactNode } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
@@ -13,11 +13,12 @@ const navItems = [
   { to: '/players', label: 'Players', code: 'PLR', icon: Users },
   { to: '/rankings', label: 'Rankings', code: 'RNK', icon: Trophy },
   { to: '/analytics', label: 'Analytics', code: 'ANL', icon: BarChart3 },
+  { to: '/database', label: 'Database Lab', code: 'DBL', icon: Database },
 ]
 
 export function AppShell({ children }: { children: ReactNode }) {
   const location = useLocation()
-  const { matches } = useArenaData()
+  const { matches, source } = useArenaData()
   const { focusMode, toggleFocusMode, openCommand, selectedMatchId } = useBlacksite()
   const current = navItems.find((item) => item.to === '/' ? location.pathname === '/' : location.pathname.startsWith(item.to))?.label ?? 'Overview'
   const selectedMatch = matches.find((match) => match.id === selectedMatchId) ?? matches[0]
@@ -33,7 +34,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </NavLink>
           ))}
         </nav>
-        <div className="rail-environment" aria-label="Local demo environment"><span>AP</span><i /><small>01</small></div>
+        <div className="rail-environment" aria-label={`${source.mode === 'live' ? 'Live PostgreSQL' : 'Local demo'} environment`}><span>{source.mode === 'live' ? 'DB' : 'AP'}</span><i /><small>{source.mode === 'live' ? 'LIVE' : '01'}</small></div>
       </aside>
 
       <div className="app-stage">
@@ -41,7 +42,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="strip-sector"><Crosshair size={16} /><span>Sector</span><strong>{current}</strong></div>
           <div className="strip-record"><span>Selected record</span><strong>{selectedMatch.id}</strong><em>{selectedMatch.map}</em></div>
           <div className="strip-actions">
-            <span className="demo-stamp">Simulated data</span>
+            <span className={`demo-stamp ${source.mode === 'live' ? 'is-live' : ''}`}>{source.mode === 'live' ? 'Live PostgreSQL' : 'Local demo data'}</span>
             <button className="command-trigger" onClick={openCommand} aria-label="Open command palette"><Search size={15} /><span>Command</span><kbd>Ctrl K</kbd></button>
             <button className={`focus-trigger ${focusMode ? 'is-active' : ''}`} onClick={toggleFocusMode} aria-label={focusMode ? 'Exit focus mode' : 'Enter focus mode'}>{focusMode ? <FocusIcon size={17} /> : <Focus size={17} />}<span>{focusMode ? 'Exit focus' : 'Focus'}</span></button>
           </div>

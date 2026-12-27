@@ -7,10 +7,11 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "test": "node --test tests/repository.test.ts",
+    "test": "node --test tests/repository.test.ts tests/supabaseRepository.test.ts tests/supabaseSecurity.test.ts",
     "preview": "vite preview"
   },
   "dependencies": {
+    "@supabase/supabase-js": "2.112.4",
     "@vitejs/plugin-react": "latest",
     "lucide-react": "latest",
     "motion": "latest",

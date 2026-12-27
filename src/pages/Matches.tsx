@@ -10,7 +10,7 @@ import { useBlacksite } from '../context/BlacksiteContext'
 import { filterMatches } from '../data/repository'
 
 export function MatchesPage() {
-  const { data, players, arenaMaps, localMatchCount, resetLocalData } = useArenaData()
+  const { data, players, arenaMaps, localMatchCount, resetLocalData, source, auth } = useArenaData()
   const [mode, setMode] = useState<'archive' | 'submit'>('archive')
   const [query, setQuery] = useState('')
   const [map, setMap] = useState('all')
@@ -24,10 +24,10 @@ export function MatchesPage() {
 
   return (
     <div className="phase2-page matches-page">
-      <OperationsHeader code="MAT" eyebrow="Arena operations // Completed encounters" title="Match" accent="operations" description="Search the verified archive or configure a complete six-operator encounter report." actions={<><LocalDataBadge count={localMatchCount} />{localMatchCount > 0 && <button className="ghost-action" onClick={reset}><RotateCcw size={14} /> Reset local data</button>}</>} />
+      <OperationsHeader code="MAT" eyebrow="Arena operations // Completed encounters" title="Match" accent="operations" description="Search the verified archive or configure a complete six-operator encounter report." actions={<><LocalDataBadge count={localMatchCount} />{source.mode === 'local' && localMatchCount > 0 && <button className="ghost-action" onClick={reset}><RotateCcw size={14} /> Reset local data</button>}</>} />
       <div className="mode-switch" role="tablist" aria-label="Match operations mode"><button role="tab" aria-selected={mode === 'archive'} className={mode === 'archive' ? 'is-selected' : ''} onClick={() => setMode('archive')}>01 Match archive</button><button role="tab" aria-selected={mode === 'submit'} className={mode === 'submit' ? 'is-selected' : ''} onClick={() => setMode('submit')}><Plus size={14} /> 02 New submission</button></div>
       {mode === 'archive' ? <section className="match-archive-console"><header><div><span>01 // Indexed records</span><h2>{filtered.length} encounters located</h2></div><div className="archive-filters"><label className="search-field"><Search size={15} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search match ID or map" aria-label="Search match archive" /></label><label><Filter size={13} /><select value={map} onChange={(event) => setMap(event.target.value)} aria-label="Filter matches by map"><option value="all">All maps</option>{arenaMaps.map((entry) => <option key={entry.name}>{entry.name}</option>)}</select></label><label><select value={player} onChange={(event) => setPlayer(event.target.value)} aria-label="Filter matches by player"><option value="all">All players</option>{players.map((entry) => <option key={entry.id} value={entry.id}>{entry.username}</option>)}</select></label><label><select value={sort} onChange={(event) => setSort(event.target.value as 'newest' | 'oldest')} aria-label="Sort matches"><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></label></div></header><div className="match-record-list">{filtered.length ? filtered.map((match) => <MatchArchiveRow key={match.id} match={match} />) : <EmptyState title="No encounters located" copy="Adjust the archive search or filter parameters." />}</div></section> : <MatchSubmissionPanel />}
-      <aside className="local-notice"><ShieldAlert size={16} /><span><strong>Local Phase 2 repository</strong> Submitted records persist in this browser and are not synchronized to a database.</span></aside>
+      <aside className="local-notice"><ShieldAlert size={16} /><span><strong>{source.mode === 'live' ? 'Live PostgreSQL authority' : 'Local demo repository'}</strong> {source.mode === 'live' ? `Reads come from Supabase. Writes require ${auth.isOperator ? 'the active authorized operator session' : 'an allowlisted operator sign-in'}.` : 'Submitted records persist only in this browser and are never merged into Supabase.'}</span></aside>
     </div>
   )
 }

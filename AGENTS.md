@@ -2,7 +2,7 @@
 
 ## Product context
 
-DEATHBOUND is a premium competitive client and analytics ecosystem for a fictional 3v3 FPS. It is not the playable game. The current release is Phase 2: **ARENA EXPANSION**, extending the Phase 1.7 VANTA ROSE system across Matches, Players, Rankings, and Analytics.
+DEATHBOUND is a premium competitive client and analytics ecosystem for a fictional 3v3 FPS. It is not the playable game. The current release is Phase 3: secure Supabase integration and a faculty-facing Database Lab layered onto the Phase 2 ARENA EXPANSION client.
 
 ## Stack
 
@@ -19,7 +19,8 @@ DEATHBOUND is a premium competitive client and analytics ecosystem for a fiction
 - Domain types live in `src/data/models.ts`.
 - Deterministic demo records and map/tier metadata live in `src/data/seedData.ts`.
 - Pure validation, filtering, aggregation, and persistence boundaries live in `src/data/repository.ts`.
-- `ArenaDataContext` composes seed and versioned local records into the single shared dataset used by every route.
+- `SupabaseArenaRepository` maps the existing normalized PostgreSQL schema into the storage-neutral domain without changing route components.
+- `ArenaDataContext` selects local demo or live database mode and exposes one authoritative shared dataset to every route. Never merge local records into live mode.
 - Shared structural and route primitives belong in `src/components`; pages own route-level controls and presentation state.
 - Never hardcode duplicate performance statistics in presentation components. Derive career metrics, trends, standings, and analytics from normalized match participant records.
 
@@ -39,7 +40,7 @@ DEATHBOUND is a premium competitive client and analytics ecosystem for a fiction
 - Match, player, ranking, and analytics routes consume the same repository-backed dataset.
 - Scoreboard competitors open the global dossier; directory and ranking entries open full player profiles.
 - `Ctrl+K` / `Cmd+K` opens the global command palette; Escape closes palettes and drawers.
-- Local match submission previews and validates the full six-player transaction before atomically committing it.
+- Match submission previews and validates the full six-player transaction. Live writes use one allowlisted, authenticated PostgreSQL RPC call.
 - Ratings are deterministic provisional values until Phase 5 and are always labeled accordingly.
 
 ## Data and scope constraints
@@ -49,5 +50,8 @@ DEATHBOUND is a premium competitive client and analytics ecosystem for a fiction
 - Kills, deaths, and assists are nonnegative integers and all references remain valid.
 - Player lifetime metrics, trends, activity, leaderboard standings, and analytics derive from the shared dataset.
 - Local records use the `deathbound.arena.v1` storage contract and must recover safely from malformed data.
-- Do not add Supabase, authentication, an Express server, SQL migrations, gameplay, or deployment during Phase 2.
+- Live browser access uses only the Supabase URL and publishable key. Never expose a service-role key, secret key, password, or privileged connection string.
+- Public database access is read-only and RLS-constrained. Only active `demo_operators` may execute the atomic submission RPC; database authorization cannot rely on UI state.
+- Preserve existing SQL and database records. New database changes must be additive, numbered, and reviewable; never rerun initialization against the populated project.
+- Do not add an Express server, gameplay, deployment, or unrelated features during Phase 3.
 - Preserve accessible focus states, semantic controls, typed data, and responsive behavior without document overflow.

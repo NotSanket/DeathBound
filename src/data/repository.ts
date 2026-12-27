@@ -56,6 +56,27 @@ export function getPlayerTrend(data: ArenaDataset, playerId: string): Performanc
   })
 }
 
+export function getProvisionalTrend(data: ArenaDataset, playerId: string): PerformancePoint[] {
+  const chronological = [...getPlayerMatches(data, playerId)].reverse()
+  let kills = 0
+  let deaths = 0
+  let assists = 0
+  let wins = 0
+  return chronological.map((match, index) => {
+    const record = data.participants.find((entry) => entry.matchId === match.id && entry.playerId === playerId)!
+    kills += record.kills
+    deaths += record.deaths
+    assists += record.assists
+    if (data.teams.find((team) => team.id === record.teamId)?.result === 'victory') wins += 1
+    const played = index + 1
+    const kd = Number((kills / Math.max(deaths, 1)).toFixed(2))
+    const kda = (kills + assists * .5) / Math.max(deaths, 1)
+    const winRate = Math.round((wins / played) * 100)
+    const rating = played < 5 ? 0 : Number((.65 * Math.min(100, 40 * kda) + .35 * winRate).toFixed(2))
+    return { label: `M${played}`, matchId: match.id, kd, rating, winRate }
+  })
+}
+
 export function getMapPerformance(data: ArenaDataset, playerId: string): MapPerformance[] {
   return arenaMaps.map((arena) => {
     const matches = getPlayerMatches(data, playerId).filter((match) => match.map === arena.name)
@@ -79,12 +100,12 @@ export function validateDataset(data: ArenaDataset) {
   })
 }
 
-export function validateSubmission(input: MatchSubmission, data: ArenaDataset) {
+export function validateSubmission(input: MatchSubmission, data: ArenaDataset, validMapNames = arenaMaps.map((map) => map.name)) {
   const errors: string[] = []
   if (!input.id.trim()) errors.push('Match identifier is required.')
   if (data.matches.some((match) => match.id.toLowerCase() === input.id.trim().toLowerCase())) errors.push('Match identifier already exists.')
   if (!input.playedAt || Number.isNaN(new Date(input.playedAt).getTime())) errors.push('A valid match date is required.')
-  if (!arenaMaps.some((map) => map.name === input.map)) errors.push('Select a valid arena map.')
+  if (!validMapNames.includes(input.map)) errors.push('Select a valid arena map.')
   if (!Number.isInteger(input.durationSeconds) || input.durationSeconds <= 0) errors.push('Duration must be a positive number of seconds.')
   if (!input.teamAName.trim() || !input.teamBName.trim()) errors.push('Both team names are required.')
   if (![input.teamAScore, input.teamBScore].every((score) => Number.isInteger(score) && score >= 0)) errors.push('Scores must be nonnegative integers.')

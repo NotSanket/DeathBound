@@ -1,41 +1,67 @@
 # DEATHBOUND Data Architecture
 
-## Phase 2 repository
+## Repository boundary
 
-All screens read one `ArenaDataset` composed of deterministic seed records plus validated local records. `LocalArenaRepository` is the current persistence adapter; selectors and transactions remain storage-agnostic so Phase 3 can replace it with a Supabase implementation.
+Every product route consumes `ArenaDataContext`; presentation components do not query storage directly. The context selects one repository mode at startup:
 
-The browser payload is versioned as `deathbound.arena.v1`. It stores only locally created players, matches, teams, and participant rows. At startup those records are validated against the seed dataset before they are merged. Missing, malformed, incompatible, or relationally invalid payloads safely fall back to an empty local dataset.
+```text
+missing public Supabase config             valid public Supabase config
+              |                                         |
+    LocalArenaRepository                         SupabaseArenaRepository
+ seed + deathbound.arena.v1                    normalized PostgreSQL rows
+              |                                         |
+              +--------- shared ArenaDataset -----------+
+                                  |
+       Overview / Matches / Players / Rankings / Analytics
+```
 
-## Normalized entities
+Live mode never merges localStorage records. If the configured remote load fails, `ArenaDataBoundary` blocks product data with a clear retry state instead of showing local records under a live label.
 
-| TypeScript entity | Phase 3 PostgreSQL table | Key and relationship intent |
+## Actual normalized schema
+
+| PostgreSQL relation | Primary key | Important relationships / purpose |
 |---|---|---|
-| `Player` | `players` | `id` primary key; unique case-insensitive username |
-| `ArenaMap` | `arena_maps` | map identifier/name primary key with code, sector, and configuration metadata |
-| `Match` | `matches` | `id` primary key; map and MVP foreign keys; played time and positive duration |
-| `MatchTeam` | `match_teams` | primary key `id`; match foreign key; unique `(match_id, side)`; nonnegative score; victory/defeat result |
-| `MatchParticipant` | `match_participants` | composite uniqueness `(match_id, player_id)`; match, team, and player foreign keys; nonnegative integer K/D/A checks |
-| `TierDefinition` | `skill_tiers` | stable tier key, rating threshold, description, and display metadata |
-| `RatingHistory` | `rating_history` | primary key `id`; player and match foreign keys; rating, timestamp, and provisional/ranked source |
+| `players` | `player_id` | case-insensitive unique `username`; referenced by participants and rating history |
+| `maps` | `map_id` | unique `map_code` and `map_name`; referenced by matches |
+| `matches` | `match_id` | unique `match_code`; FK `map_id`; immutable after `status = 'completed'` |
+| `match_teams` | `team_id` | FK `match_id`; unique `(match_id, side)` and `(match_id, team_id)` |
+| `match_participants` | `participant_id` | FKs to match, composite match/team, and player; unique `(match_id, player_id)` |
+| `skill_tiers` | `tier_id` | bounded provisional-score ranges |
+| `player_rating_history` | `rating_id` | FKs to player and match; reserved durable 0–100 score history |
+| `weapons` | `weapon_id` | unique weapon catalogue |
+| `match_weapon_stats` | `(participant_id, weapon_id)` | normalized participant weapon facts |
 
-## Transaction boundaries
+The live client currently needs the first six relations. Weapon and rating-history tables remain preserved and out of the Phase 3 UI scope.
 
-A completed-match write is atomic:
+## Domain mapping
 
-1. Validate match identity, map, time, duration, team names, final non-tied score, and all K/D/A values.
-2. Resolve six distinct existing or new player identities.
-3. Create exactly two match-team records and three participant records for each team.
-4. Derive the winner from the score and MVP from `kills * 2 + assists - deaths`, with player ID as the deterministic tie-breaker.
-5. Validate the complete candidate dataset before replacing the persisted local payload.
+`SupabaseArenaRepository` maps database IDs to string IDs expected by the existing React domain. `matches.match_code` remains the user-facing route identifier. The remote adapter reads normalized tables for complete encounter structure and reads `competitive_leaderboard` and `player_map_performance` for database-computed aggregates. The MVP is derived deterministically from participant K/D/A because the existing schema intentionally does not store an MVP column.
 
-Phase 3 should perform these steps inside one PostgreSQL transaction, preferably behind a typed RPC or server-owned function. Constraints should reject partial, duplicated, or cross-match team references even if the client is bypassed.
+The four original analytical views remain the source of truth for career totals, match results, player-map performance, and provisional standings. Migration 09 recreates them with `security_invoker = true` so their queries obey underlying RLS. It also adds the read-only `player_match_details` JOIN view used by Database Lab.
 
-## Derived data
+## Atomic submission
 
-Career totals, K/D, KDA, win rate, average kills, provisional rating, tier, ranking position, cumulative trends, map performance, MVP frequency, distributions, and dashboards are derived views. They are not independently editable facts.
+The browser performs exactly one write call: `submit_match_with_players(p_submission jsonb)`.
 
-In Phase 3, frequently requested aggregates may become SQL views or materialized views after measurement. `rating_history` becomes durable only when the Phase 5 ranking model is finalized; Phase 2 trend points are deterministic projections from match chronology.
+1. PostgreSQL verifies `auth.uid()` belongs to an active `demo_operators` row.
+2. The function validates match metadata, non-tied nonnegative scores, two arrays of exactly three players, and nonnegative integer K/D/A.
+3. Each slot resolves one existing player ID or creates one missing case-insensitive username.
+4. It verifies six distinct resolved players.
+5. It delegates to the existing `submit_match`, which creates one draft match, two teams, and six participant rows.
+6. Existing `finalize_match` verifies both teams, three members per side, six unique participants, and a winner before setting `completed`.
+7. Any exception aborts the statement and rolls back every row created by the call.
 
-## Migration boundary
+Direct public table inserts/updates/deletes remain unavailable. The legacy functions remain revoked from browser roles; only the narrow wrapper RPC is executable by `authenticated`, and it independently checks the database allowlist.
 
-The future Supabase adapter should implement the same repository responsibilities: load a coherent dataset, submit one validated completed-match transaction, and reset or invalidate development data only in explicitly non-production contexts. React pages must continue consuming the shared context/selectors instead of querying tables directly.
+## Local compatibility
+
+`LocalArenaRepository` remains available for disconnected development. Its `deathbound.arena.v1` payload stores only browser-created players, matches, teams, and participants. Malformed or relationally invalid payloads recover to empty local additions. Local and remote adapters both produce the same `ArenaDataset`, preserving the Phase 2 screens and selectors.
+
+## Source map
+
+- `src/data/models.ts` — storage-neutral domain types
+- `src/data/database.types.ts` — TypeScript representation of the actual PostgreSQL schema
+- `src/data/repository.ts` — pure validation, local transaction, persistence, and derived selectors
+- `src/data/supabaseRepository.ts` — remote reads, view mapping, pagination, evidence queries, and RPC call
+- `src/context/ArenaDataContext.tsx` — mode selection, authoritative dataset, auth state, refresh, and route-facing API
+- `database/sql/09_secure_frontend_integration.sql` — additive RLS/grant/view/operator/RPC migration

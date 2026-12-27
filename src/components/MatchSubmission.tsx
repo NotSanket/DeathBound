@@ -1,7 +1,7 @@
 import { ArrowLeft, ArrowRight, Check, Database, RotateCcw, ShieldCheck, Sparkles, UserPlus } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useArenaData } from '../context/ArenaDataContext'
 import type { MatchSubmission, ParticipantSubmission } from '../data/models'
 import { mvpValue, validateSubmission } from '../data/repository'
@@ -13,10 +13,11 @@ const emptySlot = (): SlotState => ({ mode: 'existing', playerId: '', newUsernam
 
 export function MatchSubmissionPanel() {
   const navigate = useNavigate()
-  const { players, matches, arenaMaps, submitMatch, getPlayer } = useArenaData()
+  const { players, matches, arenaMaps, submitMatch, getPlayer, source, auth } = useArenaData()
   const [stage, setStage] = useState<'edit' | 'preview' | 'success'>('edit')
   const [errors, setErrors] = useState<string[]>([])
   const [createdMatchId, setCreatedMatchId] = useState('')
+  const [submitting, setSubmitting] = useState(false)
   const suggestedId = useMemo(() => `DB-U${String(matches.filter((match) => match.id.startsWith('DB-U')).length + 1).padStart(3, '0')}`, [matches])
   const [draft, setDraft] = useState<DraftState>(() => ({
     id: suggestedId,
@@ -42,20 +43,23 @@ export function MatchSubmissionPanel() {
   const updateSlot = (team: 'teamA' | 'teamB', index: number, patch: Partial<SlotState>) => setDraft((current) => ({ ...current, [team]: current[team].map((slot, slotIndex) => slotIndex === index ? { ...slot, ...patch } : slot) }))
 
   const preview = () => {
-    const nextErrors = validateSubmission(normalized, { players, matches, teams: [], participants: [] })
+    const nextErrors = validateSubmission(normalized, { players, matches, teams: [], participants: [] }, arenaMaps.map((map) => map.name))
     setErrors(nextErrors)
     if (!nextErrors.length) setStage('preview')
   }
 
-  const confirm = () => {
+  const confirm = async () => {
+    setSubmitting(true)
     try {
-      const match = submitMatch(normalized)
+      const match = await submitMatch(normalized)
       setCreatedMatchId(match.id)
       setErrors([])
       setStage('success')
     } catch (error) {
       setErrors(error instanceof Error ? error.message.split('\n') : ['Unable to submit this match.'])
       setStage('edit')
+    } finally {
+      setSubmitting(false)
     }
   }
 
@@ -68,10 +72,11 @@ export function MatchSubmissionPanel() {
 
   return (
     <section className="submission-console" aria-label="New match submission">
-      <header className="submission-console__header"><div><span>02 // Local transaction</span><h2>New match report</h2></div><div className="submission-steps"><span className={stage === 'edit' ? 'is-current' : ''}>01 Configure</span><span className={stage === 'preview' ? 'is-current' : ''}>02 Verify</span><span className={stage === 'success' ? 'is-current' : ''}>03 Committed</span></div></header>
+      <header className="submission-console__header"><div><span>02 // {source.mode === 'live' ? 'PostgreSQL transaction' : 'Local transaction'}</span><h2>New match report</h2></div><div className="submission-steps"><span className={stage === 'edit' ? 'is-current' : ''}>01 Configure</span><span className={stage === 'preview' ? 'is-current' : ''}>02 Verify</span><span className={stage === 'success' ? 'is-current' : ''}>03 Committed</span></div></header>
       <AnimatePresence mode="wait">
         {stage === 'edit' && (
           <motion.div key="edit" className="submission-editor" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            {source.mode === 'live' && !auth.isOperator && <div className="validation-block"><strong>Authorized operator required</strong><p>Public visitors can inspect live PostgreSQL records, but database writes require an allowlisted Supabase account. <Link to="/database">Open Database Lab to sign in.</Link></p></div>}
             <div className="submission-basics">
               <label><span>Match identifier</span><input value={draft.id} onChange={(event) => updateField('id', event.target.value.toUpperCase())} /></label>
               <label><span>Played at</span><input type="datetime-local" value={draft.playedAt} onChange={(event) => updateField('playedAt', event.target.value)} /></label>
@@ -86,20 +91,20 @@ export function MatchSubmissionPanel() {
               })}
             </div>
             {!!errors.length && <div className="validation-block" role="alert"><strong>Report rejected</strong><ul>{errors.map((error) => <li key={error}>{error}</li>)}</ul></div>}
-            <footer className="submission-actions"><span><Database size={14} /> Stored locally after confirmation. No database connection is active.</span><button className="primary-action" onClick={preview}>Validate & preview <ArrowRight size={15} /></button></footer>
+            <footer className="submission-actions"><span><Database size={14} /> {source.mode === 'live' ? 'Committed through one authorized PostgreSQL RPC.' : 'Stored locally after confirmation. No database connection is active.'}</span><button className="primary-action" onClick={preview}>Validate & preview <ArrowRight size={15} /></button></footer>
           </motion.div>
         )}
         {stage === 'preview' && (
           <motion.div key="preview" className="submission-preview" initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }}>
             <div className="preview-hero"><span>Verified encounter</span><div><strong>{draft.teamAName}</strong><b>{draft.teamAScore}<i>:</i>{draft.teamBScore}</b><strong>{draft.teamBName}</strong></div><p>{draft.map} // {Math.floor(draft.durationSeconds / 60)}:{String(draft.durationSeconds % 60).padStart(2, '0')} // {winner} victory</p></div>
             <div className="preview-rosters">{(['teamA', 'teamB'] as const).map((teamKey) => <div key={teamKey}><header>{teamKey === 'teamA' ? draft.teamAName : draft.teamBName}</header>{draft[teamKey].map((slot, index) => { const isMvp = resolveIdentity(slot) === mvpIdentity; return <div key={index} className={isMvp ? 'is-mvp' : ''}><span><strong>{resolveName(slot)}</strong>{isMvp && <small><Sparkles size={11} /> Calculated MVP</small>}</span><b>{slot.kills}</b><b>{slot.deaths}</b><b>{slot.assists}</b></div> })}</div>)}</div>
-            <div className="preview-rule"><ShieldCheck size={18} /><span><strong>Atomic local commit ready</strong><small>Players and match records will be written together only after final confirmation.</small></span></div>
-            <footer className="submission-actions"><button onClick={() => setStage('edit')}><ArrowLeft size={15} /> Return to edit</button><button className="primary-action" onClick={confirm}>Confirm match report <Check size={15} /></button></footer>
+            <div className="preview-rule"><ShieldCheck size={18} /><span><strong>Atomic {source.mode === 'live' ? 'PostgreSQL' : 'local'} commit ready</strong><small>Players and match records will be written together only after final confirmation.</small></span></div>
+            <footer className="submission-actions"><button onClick={() => setStage('edit')}><ArrowLeft size={15} /> Return to edit</button><button className="primary-action" onClick={() => void confirm()} disabled={submitting || (source.mode === 'live' && !auth.isOperator)}>{submitting ? 'Committing…' : 'Confirm match report'} <Check size={15} /></button></footer>
           </motion.div>
         )}
         {stage === 'success' && (
           <motion.div key="success" className="submission-success" initial={{ opacity: 0, scale: .97 }} animate={{ opacity: 1, scale: 1 }}>
-            <span className="success-sigil"><Check size={28} /></span><small>Local commit complete</small><h2>{createdMatchId}</h2><p>The encounter, teams, six participant records, and any new operators were committed as one validated local update.</p><div><button onClick={() => { setStage('edit'); setDraft((current) => ({ ...current, id: `DB-U${String(matches.filter((match) => match.id.startsWith('DB-U')).length + 1).padStart(3, '0')}` })) }}><RotateCcw size={15} /> New report</button><button className="primary-action" onClick={() => navigate(`/matches/${createdMatchId}`)}>View match <ArrowRight size={15} /></button></div>
+            <span className="success-sigil"><Check size={28} /></span><small>{source.mode === 'live' ? 'PostgreSQL commit complete' : 'Local commit complete'}</small><h2>{createdMatchId}</h2><p>The encounter, teams, six participant records, and any new operators were committed as one validated atomic update.</p><div><button onClick={() => { setStage('edit'); setDraft((current) => ({ ...current, id: `DB-U${String(matches.filter((match) => match.id.startsWith('DB-U')).length + 1).padStart(3, '0')}` })) }}><RotateCcw size={15} /> New report</button><button className="primary-action" onClick={() => navigate(`/matches/${createdMatchId}`)}>View match <ArrowRight size={15} /></button></div>
           </motion.div>
         )}
       </AnimatePresence>

@@ -6,7 +6,7 @@ import { MapIntelligence, RankProgression } from '../components/BlacksiteSystems
 import { ArenaScoreboard, BlacksiteLeaderboard, CombatActivity, CombatTelemetry, TelemetryBand } from '../components/OverviewSections'
 
 export function Overview() {
-  const { data, matches, totals } = useArenaData()
+  const { data, matches, totals, source } = useArenaData()
   if (!validateDataset(data)) throw new Error('Arena data violates the 3v3 match contract')
   const { selectedMatchId, selectMatch, inspectPlayer, selectedPlayerId, focusMode, openCommand } = useBlacksite()
   const recentMatches = matches.slice(0, 6)
@@ -21,7 +21,7 @@ export function Overview() {
         <div className="briefing-copy"><span className="overline">Arena operations // Vanta Rose intelligence</span><h1>Combat<br /><em>overview</em></h1><p>Completed 3v3 records distilled into competitive intelligence.</p></div>
         <div className="briefing-command">
           <div className="target-mark" aria-hidden="true"><Crosshair /><span>3V3</span></div>
-          <dl><div><dt>Operation</dt><dd>GENESIS // 01</dd></div><div><dt>Data mode</dt><dd>LOCAL SIMULATION</dd></div><div><dt>Integrity</dt><dd>6 / 6 VERIFIED</dd></div></dl>
+          <dl><div><dt>Operation</dt><dd>GENESIS // 01</dd></div><div><dt>Data mode</dt><dd>{source.mode === 'live' ? 'SUPABASE POSTGRESQL' : 'LOCAL SIMULATION'}</dd></div><div><dt>Integrity</dt><dd>6 / 6 VERIFIED</dd></div></dl>
           <button onClick={openCommand}><Command size={15} /> Open command field <ChevronRight size={14} /></button>
         </div>
         <ScanLine className="briefing-scan" aria-hidden="true" />
@@ -49,7 +49,7 @@ export function Overview() {
         <CombatActivity selectedId={selectedMatch.id} onSelect={(match) => selectMatch(match.id)} />
       </div>
 
-      <footer className="blacksite-footer"><span>DEATHBOUND // VANTA ROSE COMPETITIVE INTELLIGENCE</span><span>PHASE 1.7 // SIMULATED DATA // {matches.length} VERIFIED RECORDS</span></footer>
+      <footer className="blacksite-footer"><span>DEATHBOUND // VANTA ROSE COMPETITIVE INTELLIGENCE</span><span>PHASE 3 // {source.mode === 'live' ? 'LIVE POSTGRESQL' : 'LOCAL DEMO'} // {matches.length} VERIFIED RECORDS</span></footer>
     </div>
   )
 }

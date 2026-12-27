@@ -52,7 +52,7 @@ export interface RatingHistory {
   source: 'provisional' | 'ranked'
 }
 
-export type SkillTier = 'Bronze' | 'Silver' | 'Gold' | 'Diamond' | 'Elite'
+export type SkillTier = 'Unranked' | 'Bronze' | 'Silver' | 'Gold' | 'Diamond' | 'Elite'
 
 export interface TierDefinition {
   id: SkillTier
@@ -62,6 +62,7 @@ export interface TierDefinition {
 }
 
 export interface ArenaMap {
+  databaseId?: number
   name: string
   code: string
   sector: string

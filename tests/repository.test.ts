@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { MatchSubmission, StoredArenaData } from '../src/data/models.ts'
 import { createSeedDataset, seedDataset } from '../src/data/seedData.ts'
-import { STORAGE_KEY, applySubmission, buildLeaderboard, filterMatches, getParticipantsForTeam, getTeamsForMatch, mergeArenaData, persistStoredData, restoreStoredData, validateDataset, validateSubmission } from '../src/data/repository.ts'
+import { STORAGE_KEY, applySubmission, buildLeaderboard, filterMatches, getParticipantsForTeam, getProvisionalTrend, getTeamsForMatch, mergeArenaData, persistStoredData, restoreStoredData, validateDataset, validateSubmission } from '../src/data/repository.ts'
 
 const validSubmission = (): MatchSubmission => ({
   id: 'DB-TEST-01',
@@ -78,6 +78,14 @@ test('career aggregation and leaderboard update from submitted participant recor
   assert.equal(after.kd, Number((after.kills / after.deaths).toFixed(2)))
   assert.equal(after.winRate, Math.round((after.wins / after.matches) * 100))
   assert.deepEqual(buildLeaderboard(result.dataset), buildLeaderboard(result.dataset))
+})
+
+test('live provisional trend follows the PostgreSQL view formula and five-match threshold', () => {
+  const playerId = seedDataset.players[0].id
+  const trend = getProvisionalTrend(seedDataset, playerId)
+  assert.ok(trend.length >= 5)
+  assert.ok(trend.slice(0, 4).every((point) => point.rating === 0))
+  assert.ok(trend[4].rating >= 0 && trend[4].rating <= 100)
 })
 
 test('match filtering supports query, map, player, and chronological order', () => {
