@@ -1,5 +1,5 @@
-import type { ArenaDataset, LeaderboardEntry, MapPerformance, Match, MatchParticipant, MatchSubmission, MatchTeam, PerformancePoint, Player, SkillTier, StoredArenaData, SubmissionResult } from './models'
-import { arenaMaps, seedDataset, tierDefinitions } from './seedData'
+import type { ArenaDataset, LeaderboardEntry, MapPerformance, Match, MatchParticipant, MatchSubmission, MatchTeam, PerformancePoint, Player, SkillTier, StoredArenaData, SubmissionResult } from './models.ts'
+import { arenaMaps, seedDataset, tierDefinitions } from './seedData.ts'
 
 export const STORAGE_KEY = 'deathbound.arena.v1'
 export const STORAGE_VERSION = 1 as const
@@ -18,6 +18,15 @@ export function getParticipantsForTeam(data: ArenaDataset, matchId: string, team
 
 export function getPlayerMatches(data: ArenaDataset, playerId: string) {
   return data.matches.filter((match) => data.participants.some((entry) => entry.matchId === match.id && entry.playerId === playerId)).sort((a, b) => new Date(b.playedAt).getTime() - new Date(a.playedAt).getTime())
+}
+
+export function filterMatches(data: ArenaDataset, filters: { query?: string; map?: string; playerId?: string; sort?: 'newest' | 'oldest' }) {
+  const needle = filters.query?.trim().toLowerCase() ?? ''
+  return data.matches.filter((match) => {
+    const teams = getTeamsForMatch(data, match.id)
+    const searchable = `${match.id} ${match.map} ${teams.map((team) => team.name).join(' ')}`.toLowerCase()
+    return (!needle || searchable.includes(needle)) && (!filters.map || filters.map === 'all' || match.map === filters.map) && (!filters.playerId || filters.playerId === 'all' || data.participants.some((entry) => entry.matchId === match.id && entry.playerId === filters.playerId))
+  }).sort((a, b) => (filters.sort === 'oldest' ? 1 : -1) * (new Date(a.playedAt).getTime() - new Date(b.playedAt).getTime()))
 }
 
 export function buildLeaderboard(data: ArenaDataset): LeaderboardEntry[] {
@@ -123,6 +132,24 @@ export function applySubmission(data: ArenaDataset, input: MatchSubmission): Sub
 }
 
 export interface StorageLike { getItem: (key: string) => string | null; setItem: (key: string, value: string) => void; removeItem: (key: string) => void }
+
+export interface ArenaRepository {
+  load: () => StoredArenaData
+  save: (data: StoredArenaData) => void
+  clear: () => void
+}
+
+export class LocalArenaRepository implements ArenaRepository {
+  private readonly storage: StorageLike | null
+
+  constructor(storage: StorageLike | null) {
+    this.storage = storage
+  }
+
+  load() { return restoreStoredData(this.storage) }
+  save(data: StoredArenaData) { persistStoredData(this.storage, data) }
+  clear() { removeStoredData(this.storage) }
+}
 
 export function restoreStoredData(storage: StorageLike | null): StoredArenaData {
   if (!storage) return emptyStoredData()

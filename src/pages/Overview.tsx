@@ -1,15 +1,18 @@
 import { ChevronRight, Command, Crosshair, ScanLine } from 'lucide-react'
-import { dashboardTotals, matches, validateDemoData } from '../data/demoData'
 import { useBlacksite } from '../context/BlacksiteContext'
+import { useArenaData } from '../context/ArenaDataContext'
+import { validateDataset } from '../data/repository'
 import { MapIntelligence, RankProgression } from '../components/BlacksiteSystems'
 import { ArenaScoreboard, BlacksiteLeaderboard, CombatActivity, CombatTelemetry, TelemetryBand } from '../components/OverviewSections'
 
 export function Overview() {
-  if (!validateDemoData()) throw new Error('Demo data violates the 3v3 match contract')
+  const { data, matches, totals } = useArenaData()
+  if (!validateDataset(data)) throw new Error('Arena data violates the 3v3 match contract')
   const { selectedMatchId, selectMatch, inspectPlayer, selectedPlayerId, focusMode, openCommand } = useBlacksite()
-  const selectedIndex = Math.max(0, matches.findIndex((match) => match.id === selectedMatchId))
-  const selectedMatch = matches[selectedIndex]
-  const cycle = (direction: number) => selectMatch(matches[(selectedIndex + direction + matches.length) % matches.length].id)
+  const recentMatches = matches.slice(0, 6)
+  const selectedIndex = Math.max(0, recentMatches.findIndex((match) => match.id === selectedMatchId))
+  const selectedMatch = recentMatches[selectedIndex] ?? recentMatches[0]
+  const cycle = (direction: number) => selectMatch(recentMatches[(selectedIndex + direction + recentMatches.length) % recentMatches.length].id)
 
   return (
     <div className={`blacksite-overview ${focusMode ? 'is-focused' : ''}`}>
@@ -28,7 +31,7 @@ export function Overview() {
 
       <div className="record-switcher" role="group" aria-label="Select match record">
         <span>Active archive record</span>
-        {matches.map((match, index) => <button key={match.id} className={match.id === selectedMatch.id ? 'is-selected' : ''} onClick={() => selectMatch(match.id)} aria-pressed={match.id === selectedMatch.id}><small>0{index + 1}</small><strong>{match.id}</strong><em>{match.map}</em></button>)}
+        {recentMatches.map((match, index) => <button key={match.id} className={match.id === selectedMatch.id ? 'is-selected' : ''} onClick={() => selectMatch(match.id)} aria-pressed={match.id === selectedMatch.id}><small>0{index + 1}</small><strong>{match.id}</strong><em>{match.map}</em></button>)}
       </div>
 
       <div className="arena-layout">
@@ -38,7 +41,7 @@ export function Overview() {
 
       <div className="overview-secondary intelligence-grid">
         <BlacksiteLeaderboard selectedPlayerId={selectedPlayerId} onInspect={inspectPlayer} />
-        <RankProgression playerId={dashboardTotals.leader.id} />
+        <RankProgression playerId={totals.leader.id} />
       </div>
 
       <div className="overview-secondary analysis-grid">

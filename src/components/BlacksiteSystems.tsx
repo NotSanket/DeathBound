@@ -2,9 +2,9 @@ import { ArrowRight, BarChart3, Focus, Gauge, LayoutDashboard, Map, Search, Shie
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { getLeaderboardPlayer, getMap, getPlayerMatches, getPlayerTrend, getTeamsForMatch, matches, participants, players, tierDefinitions } from '../data/demoData'
 import type { Match, SkillTier } from '../data/models'
 import { useBlacksite } from '../context/BlacksiteContext'
+import { useArenaData } from '../context/ArenaDataContext'
 import { RankEmblem } from './Brand'
 
 const navActions = [
@@ -17,17 +17,18 @@ const navActions = [
 
 export function CommandPalette() {
   const navigate = useNavigate()
-  const { commandOpen, closeCommand, inspectPlayer, selectMatch, toggleFocusMode, focusMode } = useBlacksite()
+  const { players, matches } = useArenaData()
+  const { commandOpen, closeCommand, selectMatch, toggleFocusMode, focusMode } = useBlacksite()
   const [query, setQuery] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
 
   const actions = useMemo(() => [
     ...navActions.map((action) => ({ ...action, keywords: action.label, run: () => navigate(action.path) })),
-    ...players.map((player) => ({ id: `player-${player.id}`, label: player.username, meta: `${player.callsign} // Player dossier`, keywords: `${player.username} ${player.callsign}`, icon: User, run: () => { inspectPlayer(player.id); navigate('/') } })),
-    ...matches.map((match) => ({ id: `match-${match.id}`, label: match.id, meta: `${match.map} // Match record`, keywords: `${match.id} ${match.map}`, icon: Map, run: () => { selectMatch(match.id); navigate('/') } })),
+    ...players.map((player) => ({ id: `player-${player.id}`, label: player.username, meta: `${player.callsign} // Player profile`, keywords: `${player.username} ${player.callsign}`, icon: User, run: () => navigate(`/players/${player.id}`) })),
+    ...matches.map((match) => ({ id: `match-${match.id}`, label: match.id, meta: `${match.map} // Match record`, keywords: `${match.id} ${match.map}`, icon: Map, run: () => { selectMatch(match.id); navigate(`/matches/${match.id}`) } })),
     { id: 'focus', label: focusMode ? 'Exit focus mode' : 'Enter focus mode', meta: 'Interface command', keywords: 'focus immersive scoreboard', icon: Focus, run: toggleFocusMode },
-  ], [focusMode, inspectPlayer, navigate, selectMatch, toggleFocusMode])
+  ], [focusMode, matches, navigate, players, selectMatch, toggleFocusMode])
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase()
@@ -83,6 +84,7 @@ export function CommandPalette() {
 
 export function PlayerDrawer() {
   const { selectedPlayerId, closePlayer } = useBlacksite()
+  const { participants, getLeaderboardPlayer, getPlayerMatches, getPlayerTrend, getTeamsForMatch } = useArenaData()
   const closeRef = useRef<HTMLButtonElement>(null)
   const player = selectedPlayerId ? getLeaderboardPlayer(selectedPlayerId) : null
   const history = player ? getPlayerMatches(player.id).slice(0, 4) : []
@@ -121,7 +123,8 @@ export function PlayerDrawer() {
 }
 
 export function MapIntelligence({ match }: { match: Match }) {
-  const map = getMap(match.map)
+  const { arenaMaps } = useArenaData()
+  const map = arenaMaps.find((entry) => entry.name === match.map)!
   return (
     <section className="map-intel" aria-label={`Map intelligence for ${map.name}`}>
       <header><div><span>02 // Map intelligence</span><h2>{map.name}</h2></div><strong>{map.code}</strong></header>
@@ -145,7 +148,8 @@ export function MapIntelligence({ match }: { match: Match }) {
 }
 
 export function RankProgression({ playerId }: { playerId: string }) {
-  const player = getLeaderboardPlayer(playerId)
+  const { getLeaderboardPlayer, tierDefinitions } = useArenaData()
+  const player = getLeaderboardPlayer(playerId)!
   const [inspected, setInspected] = useState<SkillTier>(player.tier)
   const currentIndex = tierDefinitions.findIndex((tier) => tier.id === player.tier)
   const current = tierDefinitions[currentIndex]

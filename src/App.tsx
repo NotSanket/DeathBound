@@ -1,9 +1,12 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { AppShell } from './components/Shell'
 import { Overview } from './pages/Overview'
-import { Placeholder } from './pages/Placeholder'
 import { BlacksiteProvider } from './context/BlacksiteContext'
 import { ArenaDataProvider } from './context/ArenaDataContext'
+import { MatchDetailPage, MatchesPage } from './pages/Matches'
+import { PlayerProfilePage, PlayersPage } from './pages/Players'
+import { RankingsPage } from './pages/Rankings'
+import { AnalyticsPage } from './pages/Analytics'
 
 export default function App() {
   return (
@@ -12,10 +15,12 @@ export default function App() {
         <AppShell>
           <Routes>
             <Route path="/" element={<Overview />} />
-            <Route path="/matches" element={<Placeholder title="Match Archive" code="MAT" />} />
-            <Route path="/players" element={<Placeholder title="Player Registry" code="PLR" />} />
-            <Route path="/rankings" element={<Placeholder title="Rank Operations" code="RNK" />} />
-            <Route path="/analytics" element={<Placeholder title="Deep Analytics" code="ANL" />} />
+            <Route path="/matches" element={<MatchesPage />} />
+            <Route path="/matches/:id" element={<MatchDetailPage />} />
+            <Route path="/players" element={<PlayersPage />} />
+            <Route path="/players/:id" element={<PlayerProfilePage />} />
+            <Route path="/rankings" element={<RankingsPage />} />
+            <Route path="/analytics" element={<AnalyticsPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </AppShell>

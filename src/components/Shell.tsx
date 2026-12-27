@@ -2,8 +2,8 @@ import { BarChart3, Crosshair, Focus, FocusIcon, Gauge, LayoutDashboard, Search,
 import { AnimatePresence, motion } from 'motion/react'
 import type { ReactNode } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
-import { matches } from '../data/demoData'
 import { useBlacksite } from '../context/BlacksiteContext'
+import { useArenaData } from '../context/ArenaDataContext'
 import { BrandMark } from './Brand'
 import { CommandPalette, PlayerDrawer } from './BlacksiteSystems'
 
@@ -17,8 +17,9 @@ const navItems = [
 
 export function AppShell({ children }: { children: ReactNode }) {
   const location = useLocation()
+  const { matches } = useArenaData()
   const { focusMode, toggleFocusMode, openCommand, selectedMatchId } = useBlacksite()
-  const current = navItems.find((item) => item.to === location.pathname)?.label ?? 'Overview'
+  const current = navItems.find((item) => item.to === '/' ? location.pathname === '/' : location.pathname.startsWith(item.to))?.label ?? 'Overview'
   const selectedMatch = matches.find((match) => match.id === selectedMatchId) ?? matches[0]
 
   return (

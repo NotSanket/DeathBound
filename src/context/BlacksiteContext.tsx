@@ -34,12 +34,10 @@ export function BlacksiteProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [])
 
-  useEffect(() => {
-    if (!matches.some((match) => match.id === selectedMatchId)) setSelectedMatchId(matches[0].id)
-  }, [matches, selectedMatchId])
+  const resolvedSelectedMatchId = matches.some((match) => match.id === selectedMatchId) ? selectedMatchId : matches[0].id
 
   const value = useMemo<BlacksiteState>(() => ({
-    selectedMatchId,
+    selectedMatchId: resolvedSelectedMatchId,
     selectMatch: setSelectedMatchId,
     selectedPlayerId,
     inspectPlayer: setSelectedPlayerId,
@@ -49,7 +47,7 @@ export function BlacksiteProvider({ children }: { children: ReactNode }) {
     commandOpen,
     openCommand: () => setCommandOpen(true),
     closeCommand: () => setCommandOpen(false),
-  }), [commandOpen, focusMode, selectedMatchId, selectedPlayerId])
+  }), [commandOpen, focusMode, resolvedSelectedMatchId, selectedPlayerId])
 
   return <BlacksiteContext.Provider value={value}>{children}</BlacksiteContext.Provider>
 }

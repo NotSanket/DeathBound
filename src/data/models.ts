@@ -43,6 +43,15 @@ export interface PerformancePoint {
   matchId: string
 }
 
+export interface RatingHistory {
+  id: string
+  playerId: string
+  matchId: string
+  rating: number
+  recordedAt: string
+  source: 'provisional' | 'ranked'
+}
+
 export type SkillTier = 'Bronze' | 'Silver' | 'Gold' | 'Diamond' | 'Elite'
 
 export interface TierDefinition {

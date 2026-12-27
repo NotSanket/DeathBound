@@ -1,6 +1,8 @@
 # DEATHBOUND
 
-Phase 1.7 **VANTA ROSE** frontend for a fictional 3v3 competitive FPS analytics ecosystem. The locally runnable client combines a premium dark esports Arena scoreboard, synchronized tactical map intelligence, player dossiers, rank ascension, derived combat telemetry, a searchable command palette, focus mode, responsive navigation, deterministic demo data, and intentionally staged Phase 2 routes.
+Phase 2 **ARENA EXPANSION** frontend for a fictional 3v3 competitive FPS analytics ecosystem. The client extends the VANTA ROSE visual system across a searchable match archive, atomic local match submission, player directory and profiles, head-to-head comparison, rankings, and interactive analytics.
+
+The project remains frontend-only. Seeded and user-submitted records share one normalized in-browser data model; local submissions persist under the versioned `deathbound.arena.v1` key and can be reset from the Matches screen. No Supabase project, authentication, server, or deployment is included.
 
 ## Run locally
 
@@ -13,36 +15,57 @@ npm run dev
 
 Open the local URL printed by Vite (normally `http://127.0.0.1:5173`).
 
-Production validation:
+Validation:
 
 ```bash
+npm test
 npm run lint
 npm run build
-npm run preview
 ```
+
+## Implemented routes
+
+- `/` — synchronized Arena overview and recent encounter telemetry
+- `/matches` — searchable/filterable archive and validated six-player submission flow
+- `/matches/:id` — complete team, participant, score, MVP, and map record
+- `/players` — searchable directory and two-player comparison
+- `/players/:id` — derived career statistics, trend, map affinity, and match history
+- `/rankings` — top-three podium and sortable/filterable full leaderboard
+- `/analytics` — global match, player, map, distribution, MVP, and elimination analysis
+
+## Data flow
+
+```text
+deterministic seed records + validated local records
+                    |
+              shared repository
+                    |
+   selectors / aggregates / leaderboard / trends
+                    |
+ overview + matches + players + rankings + analytics
+```
+
+Every completed match has exactly two teams, three unique participants per team, one deterministic MVP, and nonnegative integer K/D/A values. Career totals and rankings are always derived from participant records rather than stored separately. See `docs/DATA_ARCHITECTURE.md` for the future PostgreSQL mapping.
 
 ## Structure
 
 ```text
 src/
-  components/       Application shell, systems, branding, and arena modules
-  context/          Shared match, dossier, command, and focus state
-  data/             Typed domain models, deterministic records, and derivations
-  pages/            Overview and Phase 2 placeholders
-  App.tsx            Route map
-  styles.css         Tokens, responsive layout, and visual system
-docs/
-  DESIGN_SYSTEM.md   Visual and interaction conventions
-  PROJECT_ROADMAP.md Delivery phases and architectural boundaries
+  components/       Shared shell, Arena systems, Phase 2 primitives, submission UI
+  context/          Shared repository-backed data and Blacksite interaction state
+  data/             Domain models, deterministic seeds, validation, selectors, storage
+  pages/            Overview, Matches, Players, Rankings, and Analytics routes
+  App.tsx            Route map and providers
+  styles.css         VANTA ROSE foundation
+  phase2.css         Phase 2 responsive route layer
+tests/               Repository, validation, derivation, filtering, and persistence tests
+docs/                Design system, roadmap, and data architecture
 ```
 
-## Scope
-
-Phase 1 remains frontend-only. It does not connect to Supabase, authenticate users, submit matches, or implement a playable game. Every displayed performance metric is calculated from shared demo match records and is explicitly labeled as simulated data.
-
-## Vanta Rose controls
+## VANTA ROSE controls
 
 - Press `Ctrl+K` or `Cmd+K` to search routes, competitors, match records, and interface commands.
-- Select any scoreboard or leaderboard competitor to open their dossier.
+- Select any scoreboard competitor to open the global player dossier.
 - Use the Arena arrows or archive strip to switch matches.
 - Use **Focus** in the command strip to isolate the selected match.
+- Use **Reset local data** on Matches to remove browser-submitted records and restore the deterministic seed state.

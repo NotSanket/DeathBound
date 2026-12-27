@@ -83,6 +83,14 @@ Tier metals remain distinct: muted copper for Bronze, cool platinum for Silver, 
 - Supports search, arrow-key selection, Enter execution, and Escape dismissal.
 - Navigation, player inspection, match selection, and focus mode are real commands.
 
+### Phase 2 route language
+
+- Matches uses an operational archive and transaction console; submission exposes configuration, verification, and committed states.
+- Players uses a dense registry, opposed comparison geometry, and a dedicated analytical profile composition.
+- Rankings reserves the larger central podium for first place while the full classification remains a precise data grid.
+- Analytics combines a dominant performance timeline with smaller map, distribution, prestige, and eliminator modules.
+- All route controls operate on the same shared dataset, and every local submission must visibly propagate across affected surfaces.
+
 ## Interaction principles
 
 - Keep transitions under roughly 400ms.

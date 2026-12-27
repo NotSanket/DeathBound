@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
 import type { ArenaDataset, LeaderboardEntry, Match, MatchSubmission, StoredArenaData } from '../data/models'
 import { arenaMaps, seedDataset, tierDefinitions } from '../data/seedData'
-import { applySubmission, buildLeaderboard, emptyStoredData, getMapPerformance, getParticipantsForTeam, getPlayerMatches, getPlayerTrend, getTeamsForMatch, mergeArenaData, persistStoredData, removeStoredData, restoreStoredData } from '../data/repository'
+import { applySubmission, buildLeaderboard, emptyStoredData, getMapPerformance, getParticipantsForTeam, getPlayerMatches, getPlayerTrend, getTeamsForMatch, LocalArenaRepository, mergeArenaData } from '../data/repository'
 
 interface ArenaDataState {
   data: ArenaDataset
@@ -31,7 +31,8 @@ const ArenaDataContext = createContext<ArenaDataState | null>(null)
 const browserStorage = () => typeof window === 'undefined' ? null : window.localStorage
 
 export function ArenaDataProvider({ children }: { children: ReactNode }) {
-  const [custom, setCustom] = useState<StoredArenaData>(() => restoreStoredData(browserStorage()))
+  const repository = useMemo(() => new LocalArenaRepository(browserStorage()), [])
+  const [custom, setCustom] = useState<StoredArenaData>(() => repository.load())
   const data = useMemo(() => mergeArenaData(seedDataset, custom), [custom])
   const leaderboard = useMemo(() => buildLeaderboard(data), [data])
 
@@ -45,15 +46,15 @@ export function ArenaDataProvider({ children }: { children: ReactNode }) {
       teams: [...custom.teams, ...result.dataset.teams.filter((team) => team.matchId === result.match.id)],
       participants: [...custom.participants, ...result.dataset.participants.filter((entry) => entry.matchId === result.match.id)],
     }
-    persistStoredData(browserStorage(), next)
+    repository.save(next)
     setCustom(next)
     return result.match
-  }, [custom, data])
+  }, [custom, data, repository])
 
   const resetLocalData = useCallback(() => {
-    removeStoredData(browserStorage())
+    repository.clear()
     setCustom(emptyStoredData())
-  }, [])
+  }, [repository])
 
   const value = useMemo<ArenaDataState>(() => ({
     data,

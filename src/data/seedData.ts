@@ -1,4 +1,4 @@
-import type { ArenaDataset, ArenaMap, Match, MatchParticipant, MatchTeam, Player, TierDefinition } from './models'
+import type { ArenaDataset, ArenaMap, Match, MatchParticipant, MatchTeam, Player, TierDefinition } from './models.ts'
 
 export const tierDefinitions: TierDefinition[] = [
   { id: 'Bronze', threshold: 0, description: 'Entry clearance for verified arena competitors.', color: '#A66F55' },
