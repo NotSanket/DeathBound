@@ -1,87 +1,126 @@
-# Supabase Integration
+# Supabase Read Integration
 
-This procedure connects the client to the existing populated DEATHBOUND Supabase project. It does not initialize, reseed, truncate, or replace the database.
+This procedure connects DEATHBOUND Phase 3A to the existing populated Supabase PostgreSQL project. It does not initialize, reseed, truncate, or modify gameplay records.
 
-## 1. Apply the additive migration
+## Required environment variables
 
-In Supabase Dashboard, open **SQL Editor**, create a new query, paste the complete contents of `database/sql/09_secure_frontend_integration.sql`, and run it once.
-
-Do **not** run `DeathBound_All_In_One_Setup.sql` or scripts 01–08 again. Migration 09 is the only Phase 3 schema/security change. It adds the operator allowlist, public read policies, security-invoker views, a faculty JOIN view, and the restricted atomic submission RPC.
-
-The migration is wrapped in `BEGIN` / `COMMIT`; an error leaves the prior database intact.
-
-## 2. Configure public browser values
-
-Copy `.env.example` to `.env.local` and fill in the values from **Project Settings → API**:
+The Vite client accepts exactly two public values:
 
 ```dotenv
 VITE_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
 VITE_SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY
 ```
 
-Use the publishable key (or the project’s legacy anon key if that is the public key Supabase exposes). Never use a service-role/secret key, database password, or PostgreSQL connection string. `.env.local` is Git-ignored. Restart Vite after changing it.
+Never use a database password, service-role key, secret key, or PostgreSQL connection string in browser configuration.
 
-## 3. Create the first operator
+## Find the public project values
 
-1. In Supabase Dashboard, open **Authentication → Users**.
-2. Choose **Add user → Create new user**.
-3. Enter the faculty/demo operator email and a strong temporary password.
-4. Enable automatic email confirmation for this manually created demo account, then create it.
-5. Open **SQL Editor** and run the following after replacing the email:
+1. Open the existing project in Supabase Dashboard.
+2. Open **Project Settings → API**.
+3. Copy the **Project URL** for `VITE_SUPABASE_URL`.
+4. Copy the public **Publishable key** for `VITE_SUPABASE_PUBLISHABLE_KEY`. If the project UI presents a legacy public `anon` key instead, it serves the same browser-public role for this integration.
 
-```sql
-INSERT INTO public.demo_operators (user_id, email, display_name)
-SELECT id, email, 'Faculty demo operator'
-FROM auth.users
-WHERE lower(email) = lower('operator@example.com')
-ON CONFLICT (user_id) DO UPDATE
-SET active = TRUE,
-    email = EXCLUDED.email,
-    display_name = EXCLUDED.display_name;
-```
+Do not copy any value labelled `service_role`, secret, or database password.
 
-The authentication user and allowlist row are both required. A signed-in user absent from the allowlist remains read-only.
+## Create `.env.local`
 
-## 4. Verify database security
+At `C:\DeathBound-GGS`, copy `.env.example` to `.env.local` and replace the placeholders with the real public values. `.env.local` is ignored by Git.
 
-Open `/database`. Before sign-in, table and view demonstrations should read completed fictional records, while match submission remains unavailable. Sign in using the operator panel; the status must change to **Authorized** before live submission is enabled.
+Restart `pnpm run dev` after creating or changing the file because Vite reads environment values at startup.
 
-Useful privileged SQL Editor checks:
+## Apply the read-access migration
 
-```sql
-SELECT count(*) FROM public.players;
-SELECT count(*) FROM public.matches WHERE status = 'completed';
-SELECT count(*) FROM public.match_teams;
-SELECT count(*) FROM public.match_participants;
+1. In Supabase Dashboard, open **SQL Editor**.
+2. Create a new query.
+3. Paste the complete contents of:
 
-SELECT user_id, email, active
-FROM public.demo_operators;
+   `database/sql/09_live_read_access.sql`
 
-SELECT grantee, routine_name, privilege_type
-FROM information_schema.routine_privileges
-WHERE routine_schema = 'public'
-  AND routine_name IN ('submit_match', 'finalize_match', 'submit_match_with_players')
-ORDER BY routine_name, grantee;
-```
+4. Review it, then run it once against the existing populated project.
 
-Expected populated baseline: 30 players, 50 completed matches, 100 teams, and 300 participant rows. Counts may increase after a valid website submission.
+Do not run `DeathBound_All_In_One_Setup.sql` or scripts 01–08 again. Migration 09 only adds/replaces read policies and analytical view security; it contains no seed, delete, truncate, or gameplay insert statements.
 
-## Failure states
+## Switch modes
 
-- Missing either environment value: the app deliberately stays in **Local demo mode**, and Database Lab shows setup instructions.
-- Configured but invalid/unreachable project: the app blocks live data and offers retry; it does not display seeded data as remote.
-- Migration not applied: public reads or the RPC return permission/relation errors.
-- Authenticated but not allowlisted: reads work, but the server rejects submission with `Authorized demo operator required`.
-- Invalid match payload: the RPC raises an exception and PostgreSQL rolls back the full statement.
+- **Local demo mode:** remove or rename `.env.local`, or leave either required value absent, then restart Vite.
+- **Live Supabase mode:** provide both valid public values and restart Vite.
 
-## Rotation / removal
+The command strip and rail identify the active mode. Mode selection is centralized at startup; there is no control that mixes local and remote records.
 
-Disable an operator without deleting their Auth identity:
+## Verify the seeded database
+
+After the migration and environment configuration:
+
+1. Start the app and confirm the interface reports **Live PostgreSQL**.
+2. Open Matches and confirm 50 completed records appear.
+3. Open a match and confirm two teams and six participants render.
+4. Open Players and confirm 30 competitors appear.
+5. Compare a player profile with `player_career_stats` in SQL Editor.
+6. Confirm Rankings and Analytics populate from the same live dataset.
+7. Reload the browser and confirm the same remote records return.
+8. Open New Submission and confirm it displays **Database match submission is being configured.** No database write is attempted.
+
+Privileged SQL Editor baseline check:
 
 ```sql
-UPDATE public.demo_operators
-SET active = FALSE
-WHERE lower(email) = lower('operator@example.com');
+SELECT
+  (SELECT count(*) FROM public.players) AS players,
+  (SELECT count(*) FROM public.maps) AS maps,
+  (SELECT count(*) FROM public.matches WHERE status = 'completed') AS completed_matches,
+  (SELECT count(*) FROM public.match_teams) AS match_teams,
+  (SELECT count(*) FROM public.match_participants) AS participants;
 ```
 
-The next submission fails database-side even if that user still has a valid Supabase session.
+Expected initial result: 30 players, 4 maps, 50 completed matches, 100 teams, and 300 participants.
+
+## Troubleshooting
+
+### The app remains in local mode
+
+- Confirm the file is named `.env.local`, not `.env` or `.env.local.txt`.
+- Confirm both variable names match exactly.
+- Restart Vite after editing the file.
+- The URL must be a valid HTTPS URL.
+
+### `Invalid API key` or authentication-related read errors
+
+- Copy the project’s publishable/anon key again from Project Settings → API.
+- Confirm the key and URL belong to the same project.
+- Do not substitute a service-role or database credential.
+
+### `permission denied`, empty views, or missing rows
+
+- Confirm `09_live_read_access.sql` completed successfully.
+- Confirm RLS remains enabled on the original tables.
+- Confirm the four views have `security_invoker=true`:
+
+```sql
+SELECT c.relname, c.reloptions
+FROM pg_class c
+JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE n.nspname = 'public'
+  AND c.relname IN (
+    'player_career_stats',
+    'player_map_performance',
+    'match_results',
+    'competitive_leaderboard'
+  );
+```
+
+- Confirm the public browser roles have only the intended table privileges:
+
+```sql
+SELECT grantee, table_name, privilege_type
+FROM information_schema.role_table_grants
+WHERE table_schema = 'public'
+  AND grantee IN ('anon', 'authenticated')
+ORDER BY table_name, grantee, privilege_type;
+```
+
+### The live connection fails
+
+The application intentionally blocks product data and displays the Supabase error. It never substitutes local seed data while claiming the connection is live. Correct the URL, key, migration, or RLS permissions, then use **Retry secure connection**.
+
+## Phase boundary
+
+Phase 3A is read-only. Supabase Auth, operator allowlisting, atomic match submission, Database Lab, and deployment are deliberately not included.

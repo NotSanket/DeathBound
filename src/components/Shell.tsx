@@ -1,5 +1,5 @@
-import { BarChart3, Crosshair, Database, Focus, FocusIcon, Gauge, LayoutDashboard, Search, Swords, Trophy, Users } from 'lucide-react'
-import { AnimatePresence, motion } from 'motion/react'
+import { BarChart3, Crosshair, Focus, FocusIcon, Gauge, LayoutDashboard, Search, Swords, Trophy, Users } from 'lucide-react'
+import { motion } from 'motion/react'
 import type { ReactNode } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { useBlacksite } from '../context/BlacksiteContext'
@@ -13,7 +13,6 @@ const navItems = [
   { to: '/players', label: 'Players', code: 'PLR', icon: Users },
   { to: '/rankings', label: 'Rankings', code: 'RNK', icon: Trophy },
   { to: '/analytics', label: 'Analytics', code: 'ANL', icon: BarChart3 },
-  { to: '/database', label: 'Database Lab', code: 'DBL', icon: Database },
 ]
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -48,9 +47,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </header>
         <main className="main-content">
-          <AnimatePresence mode="wait">
-            <motion.div key={location.pathname} initial={{ opacity: 0, y: 7 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -5 }} transition={{ duration: .2, ease: 'easeOut' }}>{children}</motion.div>
-          </AnimatePresence>
+          <motion.div key={location.pathname} initial={{ opacity: 0, y: 7 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .2, ease: 'easeOut' }}>{children}</motion.div>
         </main>
       </div>
       <CommandPalette />

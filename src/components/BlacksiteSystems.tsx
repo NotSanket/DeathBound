@@ -1,4 +1,4 @@
-import { ArrowRight, BarChart3, Database, Focus, Gauge, LayoutDashboard, Map, Search, Shield, Swords, Trophy, User, Users, X } from 'lucide-react'
+import { ArrowRight, BarChart3, Focus, Gauge, LayoutDashboard, Map, Search, Shield, Swords, Trophy, User, Users, X } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -13,7 +13,6 @@ const navActions = [
   { id: 'nav-players', label: 'Player registry', meta: 'Navigate', path: '/players', icon: Users },
   { id: 'nav-rankings', label: 'Rank operations', meta: 'Navigate', path: '/rankings', icon: Trophy },
   { id: 'nav-analytics', label: 'Combat analytics', meta: 'Navigate', path: '/analytics', icon: BarChart3 },
-  { id: 'nav-database', label: 'Database Lab', meta: 'Navigate', path: '/database', icon: Database },
 ]
 
 export function CommandPalette() {

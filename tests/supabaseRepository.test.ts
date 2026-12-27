@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { buildRemoteSubmissionPayload, mapRemoteRows, type RemoteRows } from '../src/data/supabaseRepository.ts'
-import type { MatchSubmission } from '../src/data/models.ts'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import type { Database } from '../src/data/database.types.ts'
+import { mapRemoteRows, SupabaseArenaRepository, type RemoteRows } from '../src/data/supabaseRepository.ts'
 import { resolveSupabaseEnvironment } from '../src/lib/supabaseConfig.ts'
 
 const remoteRows = (): RemoteRows => {
@@ -43,19 +44,41 @@ test('remote PostgreSQL rows map to the existing coherent arena domain', () => {
   assert.equal(snapshot.mapPerformanceByPlayer['1'][0].assists, 5)
 })
 
-test('remote submission payload preserves existing IDs and new-player identities', () => {
-  const slot = (playerId: string, kills: number) => ({ playerId, kills, deaths: 10, assists: 4 })
-  const submission: MatchSubmission = {
-    id: 'db-live-0002', playedAt: '2026-10-09T10:00', map: 'Kestrel Array', durationSeconds: 1900,
-    teamAName: 'Wraith Unit', teamBName: 'Iron Veil', teamAScore: 13, teamBScore: 8,
-    teamA: [slot('1', 14), slot('2', 13), slot('3', 12)],
-    teamB: [slot('4', 11), slot('5', 10), { newUsername: 'aphelion', kills: 9, deaths: 12, assists: 3 }],
+function mockClient(failure?: { relation: string; message: string }) {
+  const rows = remoteRows()
+  const relations: Record<string, object[]> = {
+    players: rows.players,
+    maps: rows.maps,
+    matches: rows.matches,
+    match_teams: rows.teams,
+    match_participants: rows.participants,
+    skill_tiers: rows.tiers,
+    competitive_leaderboard: rows.leaderboard,
+    player_map_performance: rows.mapPerformance,
   }
-  const payload = buildRemoteSubmissionPayload(submission, 7) as Record<string, unknown>
-  assert.equal(payload.match_code, 'DB-LIVE-0002')
-  assert.equal(payload.map_id, 7)
-  const teamB = payload.team_b as { players: Array<{ player_id: number | null; new_username: string | null }> }
-  assert.equal(teamB.players[0].player_id, 4)
-  assert.equal(teamB.players[2].player_id, null)
-  assert.equal(teamB.players[2].new_username, 'APHELION')
+  return {
+    from(relation: string) {
+      const result = failure?.relation === relation ? { data: null, error: { message: failure.message } } : { data: relations[relation], error: null }
+      const query = {
+        select: () => query,
+        eq: () => query,
+        order: () => query,
+        then: (resolve: (value: typeof result) => unknown, reject: (reason: unknown) => unknown) => Promise.resolve(result).then(resolve, reject),
+      }
+      return query
+    },
+  } as unknown as SupabaseClient<Database>
+}
+
+test('read repository retrieves and maps a successful Supabase response', async () => {
+  const snapshot = await new SupabaseArenaRepository(mockClient()).load()
+  assert.equal(snapshot.counts.matches, 1)
+  assert.equal(snapshot.counts.match_teams, 2)
+  assert.equal(snapshot.counts.match_participants, 6)
+  assert.equal(snapshot.leaderboard.length, 6)
+})
+
+test('read repository surfaces invalid-key and RLS failures without mock fallback', async () => {
+  await assert.rejects(() => new SupabaseArenaRepository(mockClient({ relation: 'players', message: 'Invalid API key' })).load(), /Supabase players read failed: Invalid API key/)
+  await assert.rejects(() => new SupabaseArenaRepository(mockClient({ relation: 'matches', message: 'permission denied for table matches' })).load(), /Supabase matches read failed: permission denied for table matches/)
 })

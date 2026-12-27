@@ -1,5 +1,3 @@
-export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
-
 type Table<Row, Insert = Partial<Row>, Update = Partial<Insert>> = {
   Row: Row
   Insert: Insert
@@ -78,19 +76,6 @@ export interface Database {
         weapon_id: number
         kills: number
       }>
-      demo_operators: Table<{
-        user_id: string
-        email: string
-        display_name: string | null
-        active: boolean
-        authorized_at: string
-      }, {
-        user_id: string
-        email: string
-        display_name?: string | null
-        active?: boolean
-        authorized_at?: string
-      }>
     }
     Views: {
       player_career_stats: View<{
@@ -143,28 +128,8 @@ export interface Database {
         provisional_score: number | null
         tier: string | null
       }>
-      player_match_details: View<{
-        match_id: number | null
-        match_code: string | null
-        map_name: string | null
-        played_at: string | null
-        side: 'A' | 'B' | null
-        team_name: string | null
-        score: number | null
-        player_id: number | null
-        username: string | null
-        kills: number | null
-        deaths: number | null
-        assists: number | null
-      }>
     }
-    Functions: {
-      is_demo_operator: { Args: Record<PropertyKey, never>; Returns: boolean }
-      submit_match_with_players: {
-        Args: { p_submission: Json }
-        Returns: { match_id: number; match_code: string }[]
-      }
-    }
+    Functions: Record<string, never>
     Enums: Record<string, never>
     CompositeTypes: Record<string, never>
   }
