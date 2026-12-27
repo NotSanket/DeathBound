@@ -76,6 +76,17 @@ export interface Database {
         weapon_id: number
         kills: number
       }>
+      demo_operators: Table<{
+        user_id: string
+        display_name: string
+        is_active: boolean
+        authorized_at: string
+      }, {
+        user_id: string
+        display_name: string
+        is_active?: boolean
+        authorized_at?: string
+      }>
     }
     Views: {
       player_career_stats: View<{
@@ -129,7 +140,23 @@ export interface Database {
         tier: string | null
       }>
     }
-    Functions: Record<string, never>
+    Functions: {
+      submit_match: {
+        Args: {
+          p_match_code: string
+          p_map_id: number
+          p_played_at: string
+          p_duration_seconds: number
+          p_a_name: string
+          p_a_score: number
+          p_a_players: Array<{ player_id?: number; username?: string; kills: number; deaths: number; assists: number }>
+          p_b_name: string
+          p_b_score: number
+          p_b_players: Array<{ player_id?: number; username?: string; kills: number; deaths: number; assists: number }>
+        }
+        Returns: number
+      }
+    }
     Enums: Record<string, never>
     CompositeTypes: Record<string, never>
   }
@@ -143,3 +170,4 @@ export type MatchParticipantRow = Database['public']['Tables']['match_participan
 export type TierRow = Database['public']['Tables']['skill_tiers']['Row']
 export type LeaderboardRow = Database['public']['Views']['competitive_leaderboard']['Row']
 export type MapPerformanceRow = Database['public']['Views']['player_map_performance']['Row']
+export type DemoOperatorRow = Database['public']['Tables']['demo_operators']['Row']

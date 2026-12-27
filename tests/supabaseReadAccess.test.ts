@@ -29,8 +29,7 @@ test('all four analytical views use invoker security and no write RPC is added',
   assert.doesNotMatch(migration, /submit_match_with_players/i)
 })
 
-test('Phase 3A UI exposes no database lab or live write path', () => {
+test('Phase 3A UI exposes no database lab or direct component write path', () => {
   assert.doesNotMatch(appRoutes, /path=["']\/database["']/)
-  assert.match(matchSubmission, /Database match submission is being configured\./)
   assert.doesNotMatch(matchSubmission, /\.rpc\s*\(/)
 })

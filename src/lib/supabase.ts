@@ -6,6 +6,6 @@ export const supabaseEnvironment = resolveSupabaseEnvironment(import.meta.env)
 
 export const supabase = supabaseEnvironment.configured
   ? createClient<Database>(supabaseEnvironment.url, supabaseEnvironment.publishableKey, {
-      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
     })
   : null

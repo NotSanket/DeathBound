@@ -1,8 +1,8 @@
-# Supabase Read Integration
+# Supabase Integration
 
-This procedure connects DEATHBOUND Phase 3A to the existing populated Supabase PostgreSQL project. It does not initialize, reseed, truncate, or modify gameplay records.
+DEATHBOUND Phase 3B keeps public gameplay reads from Phase 3A and adds one authenticated, allowlisted, atomic match-submission RPC. It does not initialize, reseed, truncate, or overwrite existing completed records.
 
-## Required environment variables
+## Browser environment
 
 The Vite client accepts exactly two public values:
 
@@ -11,56 +11,92 @@ VITE_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
 VITE_SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY
 ```
 
+Find both under **Supabase Dashboard → Project Settings → API**. Copy the Project URL and the public publishable key. A legacy public `anon` key has the same browser role if that is what the dashboard presents.
+
 Never use a database password, service-role key, secret key, or PostgreSQL connection string in browser configuration.
 
-## Find the public project values
+At `C:\DeathBound-GGS`, copy `.env.example` to `.env.local`, replace its placeholders, and restart Vite:
 
-1. Open the existing project in Supabase Dashboard.
-2. Open **Project Settings → API**.
-3. Copy the **Project URL** for `VITE_SUPABASE_URL`.
-4. Copy the public **Publishable key** for `VITE_SUPABASE_PUBLISHABLE_KEY`. If the project UI presents a legacy public `anon` key instead, it serves the same browser-public role for this integration.
+```powershell
+Copy-Item .env.example .env.local
+pnpm run dev
+```
 
-Do not copy any value labelled `service_role`, secret, or database password.
+`.env.local` is ignored by Git.
 
-## Create `.env.local`
+## Apply the migrations
 
-At `C:\DeathBound-GGS`, copy `.env.example` to `.env.local` and replace the placeholders with the real public values. `.env.local` is ignored by Git.
+Use the Supabase SQL Editor with the existing populated project. Do not rerun the all-in-one setup, scripts 01–08, or any seed script.
 
-Restart `pnpm run dev` after creating or changing the file because Vite reads environment values at startup.
+1. Confirm `database/sql/09_live_read_access.sql` was already applied for Phase 3A.
+2. Create a new SQL Editor query.
+3. Paste the complete contents of `database/sql/10_secure_match_submission.sql`.
+4. Review it and run it once.
 
-## Apply the read-access migration
+Migration 10 adds `public.demo_operators` and securely replaces the existing `public.submit_match` body without changing its signature. It preserves and reuses `public.finalize_match` and the completed-match immutability triggers.
 
-1. In Supabase Dashboard, open **SQL Editor**.
-2. Create a new query.
-3. Paste the complete contents of:
+The migration was intentionally not executed by the frontend or repository tooling.
 
-   `database/sql/09_live_read_access.sql`
+## Create the faculty-demo operator
 
-4. Review it, then run it once against the existing populated project.
+The application offers sign-in and sign-out only. It has no sign-up operation.
 
-Do not run `DeathBound_All_In_One_Setup.sql` or scripts 01–08 again. Migration 09 only adds/replaces read policies and analytical view security; it contains no seed, delete, truncate, or gameplay insert statements.
+1. In Supabase Dashboard, open **Authentication → Users**.
+2. Choose **Add user / Create new user**.
+3. Enter the faculty-demo email and a strong password.
+4. Create or confirm the user so password sign-in is available.
+5. Under the project's Auth settings, keep public self-registration disabled if the project is dedicated to this demonstration.
+6. Copy the new user's UUID, or authorize by email with the SQL below.
 
-## Switch modes
+Run this separately in SQL Editor, replacing only the example email and display name:
 
-- **Local demo mode:** remove or rename `.env.local`, or leave either required value absent, then restart Vite.
-- **Live Supabase mode:** provide both valid public values and restart Vite.
+```sql
+INSERT INTO public.demo_operators (user_id, display_name, is_active)
+SELECT id, 'Faculty Demo Operator', TRUE
+FROM auth.users
+WHERE lower(email) = lower('faculty@example.edu')
+ON CONFLICT (user_id) DO UPDATE
+SET display_name = EXCLUDED.display_name,
+    is_active = TRUE;
+```
 
-The command strip and rail identify the active mode. Mode selection is centralized at startup; there is no control that mixes local and remote records.
+Verify exactly one row was affected. The user can now sign in from **Matches → New submission**.
 
-## Verify the seeded database
+To revoke access without deleting the Auth account:
 
-After the migration and environment configuration:
+```sql
+UPDATE public.demo_operators
+SET is_active = FALSE
+WHERE user_id = (
+  SELECT id FROM auth.users WHERE lower(email) = lower('faculty@example.edu')
+);
+```
 
-1. Start the app and confirm the interface reports **Live PostgreSQL**.
-2. Open Matches and confirm 50 completed records appear.
-3. Open a match and confirm two teams and six participants render.
-4. Open Players and confirm 30 competitors appear.
-5. Compare a player profile with `player_career_stats` in SQL Editor.
-6. Confirm Rankings and Analytics populate from the same live dataset.
-7. Reload the browser and confirm the same remote records return.
-8. Open New Submission and confirm it displays **Database match submission is being configured.** No database write is attempted.
+Browser users cannot insert, update, or delete allowlist rows. An authenticated user can read only their own allowlist status through RLS.
 
-Privileged SQL Editor baseline check:
+## Submission security model
+
+- `anon` retains read-only access to the public fictional match data.
+- `authenticated` has no direct write permission on gameplay tables.
+- Only `authenticated` may execute `public.submit_match`.
+- The `SECURITY DEFINER` function uses the fixed `pg_catalog, public` search path.
+- The function obtains `auth.uid()` and requires a matching active `demo_operators` row.
+- It validates the map, identifier, timestamp, duration, decisive scores, two three-player payloads, six distinct identities, and nonnegative integer K/D/A.
+- A payload may identify an existing player by numeric `player_id` or resolve/create a player by `username`.
+- It inserts one draft match, two teams, and six participants before calling the existing `public.finalize_match` integrity function.
+- Any exception aborts the PostgreSQL statement, including newly created player rows. No partial match transaction is committed.
+- `finalize_match` and integrity-trigger functions remain unavailable as direct browser RPCs.
+
+The UI's authorized state is a convenience indicator, not the authorization boundary. PostgreSQL repeats the operator check for every submission.
+
+## Local and live modes
+
+- **Local demo mode:** remove or rename `.env.local`, or leave either public value absent, then restart Vite. Match submissions continue to use `deathbound.arena.v1` browser storage.
+- **Live PostgreSQL mode:** configure both public values and restart Vite. All gameplay data comes from PostgreSQL; local seed or browser records are never merged into live mode.
+
+Live public reads do not require an operator session. Live match submission requires an authenticated, active operator. Supabase Auth persists and refreshes the operator session across browser reloads.
+
+## Verify the existing database before submission
 
 ```sql
 SELECT
@@ -71,43 +107,26 @@ SELECT
   (SELECT count(*) FROM public.match_participants) AS participants;
 ```
 
-Expected initial result: 30 players, 4 maps, 50 completed matches, 100 teams, and 300 participants.
+The verified starting result is 30 players, 4 maps, 50 completed matches, 100 teams, and 300 participants.
 
-## Troubleshooting
+Then:
 
-### The app remains in local mode
+1. Start the app and confirm **Live PostgreSQL** is visible.
+2. Confirm Matches shows 50 completed records and Players shows 30 identities.
+3. Open **New submission** while signed out and confirm the operator login is shown.
+4. Confirm an authenticated user without an active allowlist row is denied.
+5. Sign in as the authorized operator.
+6. Submit a unique completed 3v3 report.
+7. Confirm the success screen opens the new match.
+8. Confirm Matches increased by one, the match has two teams and six participants, and the six player profiles changed.
+9. Confirm Overview, Rankings, and Analytics reflect the refreshed PostgreSQL dataset.
+10. Reload the browser and confirm the committed match remains.
 
-- Confirm the file is named `.env.local`, not `.env` or `.env.local.txt`.
-- Confirm both variable names match exactly.
-- Restart Vite after editing the file.
-- The URL must be a valid HTTPS URL.
+If the submission creates no new players, the expected counts after one success are 30 players, 51 completed matches, 102 teams, and 306 participants. Add one to the player count for each genuinely new identity.
 
-### `Invalid API key` or authentication-related read errors
+## Security verification queries
 
-- Copy the project’s publishable/anon key again from Project Settings → API.
-- Confirm the key and URL belong to the same project.
-- Do not substitute a service-role or database credential.
-
-### `permission denied`, empty views, or missing rows
-
-- Confirm `09_live_read_access.sql` completed successfully.
-- Confirm RLS remains enabled on the original tables.
-- Confirm the four views have `security_invoker=true`:
-
-```sql
-SELECT c.relname, c.reloptions
-FROM pg_class c
-JOIN pg_namespace n ON n.oid = c.relnamespace
-WHERE n.nspname = 'public'
-  AND c.relname IN (
-    'player_career_stats',
-    'player_map_performance',
-    'match_results',
-    'competitive_leaderboard'
-  );
-```
-
-- Confirm the public browser roles have only the intended table privileges:
+Confirm browser roles have no direct gameplay writes:
 
 ```sql
 SELECT grantee, table_name, privilege_type
@@ -117,10 +136,56 @@ WHERE table_schema = 'public'
 ORDER BY table_name, grantee, privilege_type;
 ```
 
-### The live connection fails
+Confirm only authenticated receives RPC execution and the function is a definer function with a fixed search path:
 
-The application intentionally blocks product data and displays the Supabase error. It never substitutes local seed data while claiming the connection is live. Correct the URL, key, migration, or RLS permissions, then use **Retry secure connection**.
+```sql
+SELECT p.proname,
+       p.prosecdef AS security_definer,
+       p.proconfig AS function_settings,
+       pg_get_userbyid(p.proowner) AS owner,
+       p.proacl
+FROM pg_proc p
+JOIN pg_namespace n ON n.oid = p.pronamespace
+WHERE n.nspname = 'public'
+  AND p.proname = 'submit_match';
+```
+
+## Troubleshooting
+
+### The app remains in local mode
+
+- Confirm the filename is `.env.local`, not `.env.local.txt`.
+- Confirm both variable names match exactly.
+- Confirm the URL uses HTTPS.
+- Restart Vite after editing the file.
+
+### Public reads fail
+
+- Confirm migration 09 completed successfully.
+- Confirm the URL and publishable key belong to the same project.
+- Check that the four analytical views still have `security_invoker=true`.
+- The application intentionally shows the error rather than substituting local data.
+
+### Operator verification fails or reports a missing table
+
+- Confirm migration 10 completed successfully.
+- Confirm the signed-in Auth UUID matches `demo_operators.user_id`.
+- Confirm `is_active` is true.
+- Sign out and back in after changing the allowlist.
+
+### RPC permission denied
+
+- Confirm the browser has an authenticated session.
+- Recheck the function ACL using the query above.
+- Do not grant direct table writes to work around the error.
+
+### A valid-looking match is rejected
+
+- Use a unique match identifier.
+- Select six distinct identities across both teams.
+- Enter integer, nonnegative K/D/A values and non-tied, nonnegative scores.
+- Refresh live data if a selected player was removed externally.
 
 ## Phase boundary
 
-Phase 3A is read-only. Supabase Auth, operator allowlisting, atomic match submission, Database Lab, and deployment are deliberately not included.
+Phase 3B includes public reads, operator authentication, allowlisting, and one secure atomic match RPC. Database Lab, deployment, unrestricted registration, admin browser access, and additional write operations remain out of scope.

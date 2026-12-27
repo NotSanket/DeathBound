@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '../src/data/database.types.ts'
-import { mapRemoteRows, SupabaseArenaRepository, type RemoteRows } from '../src/data/supabaseRepository.ts'
+import type { MatchSubmission } from '../src/data/models.ts'
+import { formatSubmissionError, mapRemoteRows, SupabaseArenaRepository, toRpcParticipant, type RemoteRows } from '../src/data/supabaseRepository.ts'
 import { resolveSupabaseEnvironment } from '../src/lib/supabaseConfig.ts'
 
 const remoteRows = (): RemoteRows => {
@@ -81,4 +82,42 @@ test('read repository retrieves and maps a successful Supabase response', async 
 test('read repository surfaces invalid-key and RLS failures without mock fallback', async () => {
   await assert.rejects(() => new SupabaseArenaRepository(mockClient({ relation: 'players', message: 'Invalid API key' })).load(), /Supabase players read failed: Invalid API key/)
   await assert.rejects(() => new SupabaseArenaRepository(mockClient({ relation: 'matches', message: 'permission denied for table matches' })).load(), /Supabase matches read failed: permission denied for table matches/)
+})
+
+const validSubmission: MatchSubmission = {
+  id: 'DB-LIVE-0002', playedAt: '2026-10-21T10:00', map: 'Kestrel Array', durationSeconds: 2100,
+  teamAName: 'ROSEWARD', teamBName: 'VOID CHOIR', teamAScore: 13, teamBScore: 9,
+  teamA: [
+    { playerId: '1', kills: 18, deaths: 10, assists: 5 },
+    { playerId: '2', kills: 14, deaths: 11, assists: 7 },
+    { newUsername: 'APHELION', kills: 9, deaths: 12, assists: 4 },
+  ],
+  teamB: [
+    { playerId: '4', kills: 12, deaths: 14, assists: 3 },
+    { playerId: '5', kills: 11, deaths: 9, assists: 4 },
+    { playerId: '6', kills: 10, deaths: 18, assists: 2 },
+  ],
+}
+
+test('live submission maps existing and new identities into the single secured RPC', async () => {
+  let invocation: { name: string; args: Record<string, unknown> } | undefined
+  const client = {
+    rpc: async (name: string, args: Record<string, unknown>) => {
+      invocation = { name, args }
+      return { data: 51, error: null }
+    },
+  } as unknown as SupabaseClient<Database>
+  const id = await new SupabaseArenaRepository(client).submitMatch(validSubmission, [{ databaseId: 1, name: 'Kestrel Array', code: 'KST-07', sector: 'Test', configuration: 'cross' }])
+  assert.equal(id, 51)
+  assert.equal(invocation?.name, 'submit_match')
+  const args = invocation?.args as { p_a_players: Array<Record<string, unknown>> }
+  assert.deepEqual(args.p_a_players[0], { player_id: 1, kills: 18, deaths: 10, assists: 5 })
+  assert.deepEqual(args.p_a_players[2], { username: 'APHELION', kills: 9, deaths: 12, assists: 4 })
+})
+
+test('live submission surfaces authorization and integrity failures', async () => {
+  const denied = { rpc: async () => ({ data: null, error: { code: '42501', message: 'This account is not an active DEATHBOUND operator.' } }) } as unknown as SupabaseClient<Database>
+  await assert.rejects(() => new SupabaseArenaRepository(denied).submitMatch(validSubmission, [{ databaseId: 1, name: 'Kestrel Array', code: 'KST-07', sector: 'Test', configuration: 'cross' }]), /not an active DEATHBOUND operator/)
+  assert.equal(formatSubmissionError({ code: '23505', message: 'duplicate key' }), 'Match identifier or player username already exists.')
+  assert.throws(() => toRpcParticipant({ playerId: 'local-p01', kills: 1, deaths: 1, assists: 1 }), /positive database integers/)
 })

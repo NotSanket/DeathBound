@@ -63,6 +63,21 @@
 
 .submission-console__header { min-height: 64px; padding: 0 18px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--db-border); background: linear-gradient(110deg, var(--db-surface), transparent); }
 .submission-console__header h2 { margin: 4px 0 0; font: 700 18px 'Saira Condensed'; text-transform: uppercase; }
+.operator-state { padding: 7px 9px; color: var(--db-text-muted); border: 1px solid var(--db-border); font: 600 7px 'IBM Plex Mono'; letter-spacing: .1em; text-transform: uppercase; }
+.operator-state--authorized { color: var(--db-accent-positive); border-color: color-mix(in srgb, var(--db-accent-positive) 42%, var(--db-border)); }
+.operator-state--unauthorized, .operator-state--error { color: var(--db-accent-primary-soft); border-color: var(--db-accent-primary-deep); }
+.operator-access { padding: 22px; display: grid; grid-template-columns: 34px minmax(220px, .8fr) minmax(320px, 1fr); align-items: center; gap: 18px; }
+.operator-access > svg { color: var(--db-accent-positive); }
+.operator-access > div > strong { font: 700 16px 'Saira Condensed'; text-transform: uppercase; }
+.operator-access p { margin: 5px 0 0; color: var(--db-text-muted); font-size: 10px; }
+.operator-access form { display: grid; grid-template-columns: 1fr 1fr auto; align-items: end; gap: 8px; }
+.operator-access form label { display: grid; gap: 5px; }
+.operator-access form label span { color: var(--db-text-muted); font: 600 7px 'IBM Plex Mono'; letter-spacing: .08em; text-transform: uppercase; }
+.operator-access form input { height: 38px; padding: 0 10px; font-size: 10px; }
+.operator-access .validation-block { grid-column: 2 / -1; width: 100%; margin: 0; }
+.operator-session { display: flex; align-items: center; justify-content: flex-end; gap: 10px; color: var(--db-text-secondary); font: 500 9px 'IBM Plex Mono'; }
+.operator-session button, .operator-signout { min-height: 32px; padding: 0 10px; display: inline-flex; align-items: center; gap: 6px; color: var(--db-text-secondary); background: transparent; border: 1px solid var(--db-border); cursor: pointer; font: 600 7px 'IBM Plex Mono'; letter-spacing: .07em; text-transform: uppercase; }
+.operator-signout { color: var(--db-accent-positive); }
 .submission-steps { display: flex; gap: 5px; }
 .submission-steps span { padding: 7px 9px; color: var(--db-text-muted); border: 1px solid transparent; }
 .submission-steps span.is-current { color: var(--db-text); background: color-mix(in srgb, var(--db-accent-primary) 14%, var(--db-surface)); border-color: var(--db-border-strong); }
@@ -302,6 +317,9 @@
   .match-record-meta { display: none; }
   .submission-basics { grid-template-columns: 1fr 1fr; }
   .submission-console__header { align-items: flex-start; flex-direction: column; padding-block: 12px; }
+  .operator-access { grid-template-columns: 28px 1fr; padding: 16px; }
+  .operator-access form, .operator-session, .operator-access .validation-block { grid-column: 1 / -1; }
+  .operator-access form { grid-template-columns: 1fr; width: 100%; }
   .submission-steps { width: 100%; }
   .submission-steps span { flex: 1; font-size: 6px; text-align: center; }
   .submission-slot { grid-template-columns: 24px 1fr repeat(3, 39px); padding-inline: 6px; gap: 5px; }

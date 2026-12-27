@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { ArenaDataset, ArenaMap, LeaderboardEntry, MapPerformance, SkillTier, TierDefinition } from './models.ts'
+import type { ArenaDataset, ArenaMap, LeaderboardEntry, MapPerformance, MatchSubmission, ParticipantSubmission, SkillTier, TierDefinition } from './models.ts'
 import type { Database, LeaderboardRow, MapPerformanceRow, MapRow, MatchParticipantRow, MatchRow, MatchTeamRow, PlayerRow, TierRow } from './database.types.ts'
 import { mvpValue, validateDataset } from './repository.ts'
 
@@ -34,6 +34,27 @@ const isSkillTier = (tier: string | null): tier is SkillTier => ['Unranked', 'Br
 const mapConfiguration = (code: string): ArenaMap['configuration'] => ({
   'KST-07': 'cross', 'UV-12': 'vault', 'HD-05': 'split', 'OR-09': 'ring',
 })[code] as ArenaMap['configuration'] ?? 'ring'
+
+export type RpcParticipant = { player_id?: number; username?: string; kills: number; deaths: number; assists: number }
+
+export function toRpcParticipant(slot: ParticipantSubmission): RpcParticipant {
+  const statistics = { kills: slot.kills, deaths: slot.deaths, assists: slot.assists }
+  if (slot.playerId) {
+    const playerId = Number(slot.playerId)
+    if (!Number.isSafeInteger(playerId) || playerId <= 0) throw new Error('Live player identifiers must be positive database integers.')
+    return { player_id: playerId, ...statistics }
+  }
+  const username = slot.newUsername?.trim().toUpperCase()
+  if (!username) throw new Error('Every new live player requires a username.')
+  return { username, ...statistics }
+}
+
+export function formatSubmissionError(error: { code?: string; message: string }) {
+  if (error.code === '42501' || /not an active deathbound operator|authentication required|permission denied/i.test(error.message)) return error.message
+  if (error.code === '23505' || /already exists|duplicate key/i.test(error.message)) return 'Match identifier or player username already exists.'
+  if (error.code === '23503') return 'A selected player or map no longer exists. Refresh live data and try again.'
+  return error.message || 'The database rejected this match report.'
+}
 
 export function mapRemoteRows(rows: RemoteRows): RemoteArenaSnapshot {
   if (!rows.players.length || !rows.matches.length) throw new Error('Supabase returned no completed arena records. Confirm that the populated project and read migration are configured.')
@@ -126,5 +147,26 @@ export class SupabaseArenaRepository {
       players: players.data ?? [], maps: maps.data ?? [], matches: matches.data ?? [], teams: teams.data ?? [],
       participants: participants.data ?? [], tiers: tiers.data ?? [], leaderboard: leaderboard.data ?? [], mapPerformance: mapPerformance.data ?? [],
     })
+  }
+
+  async submitMatch(input: MatchSubmission, maps: ArenaMap[]): Promise<number> {
+    const map = maps.find((entry) => entry.name === input.map)
+    if (!map?.databaseId) throw new Error('The selected arena map is not linked to a PostgreSQL record.')
+    const { data, error } = await this.client.rpc('submit_match', {
+      p_match_code: input.id.trim().toUpperCase(),
+      p_map_id: map.databaseId,
+      p_played_at: new Date(input.playedAt).toISOString(),
+      p_duration_seconds: input.durationSeconds,
+      p_a_name: input.teamAName.trim().toUpperCase(),
+      p_a_score: input.teamAScore,
+      p_a_players: input.teamA.map(toRpcParticipant),
+      p_b_name: input.teamBName.trim().toUpperCase(),
+      p_b_score: input.teamBScore,
+      p_b_players: input.teamB.map(toRpcParticipant),
+    })
+    if (error) throw new Error(formatSubmissionError(error))
+    const matchId = Number(data)
+    if (!Number.isSafeInteger(matchId) || matchId <= 0) throw new Error('The database did not return a valid match identifier.')
+    return matchId
   }
 }
